@@ -271,7 +271,7 @@ test_that("a provider without a batch API is refused, not emulated", {
   )
 })
 
-test_that("derived batch state files distinguish base_url and system_prompt", {
+test_that("derived batch state files distinguish base_url, params, turns, and system_prompt", {
   withr::local_envvar(R_USER_CACHE_DIR = withr::local_tempdir())
   ch_a <- ellmer::chat_openai(
     model = "gpt-6-luna", credentials = function() "fixture",
@@ -285,12 +285,31 @@ test_that("derived batch state files distinguish base_url and system_prompt", {
     model = "gpt-6-luna", credentials = function() "fixture",
     base_url = "https://a.example/v1", system_prompt = "Custom prompt"
   )
+  ch_seed1 <- ellmer::chat_openai(
+    model = "gpt-6-luna", credentials = function() "fixture",
+    base_url = "https://a.example/v1", params = ellmer::params(seed = 1)
+  )
+  ch_seed2 <- ellmer::chat_openai(
+    model = "gpt-6-luna", credentials = function() "fixture",
+    base_url = "https://a.example/v1", params = ellmer::params(seed = 2)
+  )
+  ch_turn <- ellmer::chat_openai(
+    model = "gpt-6-luna", credentials = function() "fixture",
+    base_url = "https://a.example/v1"
+  )
+  ch_turn$set_turns(list(ellmer::Turn("user", "prior context")))
+
   prompts <- list("prompt")
   path_a <- rdomains:::llm_state_file(ch_a, prompts)
   path_b <- rdomains:::llm_state_file(ch_b, prompts)
   path_sys <- rdomains:::llm_state_file(ch_sys, prompts)
+  path_seed1 <- rdomains:::llm_state_file(ch_seed1, prompts)
+  path_seed2 <- rdomains:::llm_state_file(ch_seed2, prompts)
+  path_turn <- rdomains:::llm_state_file(ch_turn, prompts)
   expect_false(identical(path_a, path_b))
   expect_false(identical(path_a, path_sys))
+  expect_false(identical(path_seed1, path_seed2))
+  expect_false(identical(path_a, path_turn))
 })
 
 test_that("options fail before any request and empty input performs none", {

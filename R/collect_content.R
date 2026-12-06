@@ -379,7 +379,7 @@ fetch_one <- function(domain, input, delay, timeout, max_bytes, obey_robots,
 
   # Cache hits retain the original collection time and outcome. They are keyed by the
   # guard settings too, because a hit skips every request-time check.
-  settings <- cache_settings(obey_robots, allow_hosts, max_bytes)
+  settings <- cache_settings(obey_robots, allow_hosts, max_bytes, user_agent)
   hit <- cache_get(cache_dir, url, cache_ttl, settings)
   if (!is.null(hit)) {
     return(acquired_row(domain, input, hit$fetched_at, hit$html, hit$meta$http_status,

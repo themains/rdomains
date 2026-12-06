@@ -62,11 +62,12 @@ cache_key <- function(url, settings = NULL) {
 #' The fetch settings a cache entry is bound to
 #' @keywords internal
 #' @noRd
-cache_settings <- function(obey_robots, allow_hosts, max_bytes) {
+cache_settings <- function(obey_robots, allow_hosts, max_bytes, user_agent = NULL) {
   list(
     obey_robots = isTRUE(obey_robots),
     allow_hosts = sort(unique(tolower(allow_hosts))),
-    max_bytes = as.numeric(max_bytes)
+    max_bytes = as.numeric(max_bytes),
+    user_agent = user_agent
   )
 }
 
@@ -250,11 +251,16 @@ cache_clear <- function(dir = NULL) {
     )
   }
   root <- file.path(dir, "v3")
-  n <- if (dir.exists(file.path(root, "html"))) {
-    length(list.files(file.path(root, "html"), recursive = TRUE))
+  html_dir <- file.path(root, "html")
+  meta_dir <- file.path(root, "meta")
+  n <- if (dir.exists(html_dir)) {
+    length(list.files(html_dir, recursive = TRUE))
   } else {
     0L
   }
-  unlink(root, recursive = TRUE)
+  unlink(c(html_dir, meta_dir), recursive = TRUE)
+  if (dir.exists(root) && !length(list.files(root, all.files = TRUE, no.. = TRUE))) {
+    unlink(root, recursive = TRUE)
+  }
   invisible(n)
 }

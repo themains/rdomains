@@ -14,7 +14,7 @@ clean_domains <- function(domains) {
   host <- sub("^[a-z][a-z0-9+.-]*://", "", host)
   host <- sub("^[^/?#@]*@", "", host)
   host <- sub("[/?#].*$", "", host)
-  host <- sub(":[0-9]+$", "", host)
+  host <- sub(":[0-9]*$", "", host)
   host <- sub("\\.+$", "", host)
   sub("^www\\.", "", host)
 }

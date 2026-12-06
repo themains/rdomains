@@ -206,7 +206,9 @@ llm_state_file <- function(chat, prompts) {
     provider = tolower(prov@name),
     base_url = tryCatch(prov@base_url, error = function(e) NULL),
     model = chat$get_model(),
+    params = tryCatch(chat$get_model_object()@params, error = function(e) NULL),
     system_prompt = tryCatch(chat$get_system_prompt(), error = function(e) NULL),
+    turns = tryCatch(chat$get_turns(), error = function(e) NULL),
     prompts = prompts
   )
   dir <- file.path(rdomains_cache_dir(), "llm-batches")

@@ -106,9 +106,10 @@ test_that("clean_domains strips ports, userinfo, trailing dots and query strings
   expect_equal(
     rdomains:::clean_domains(c(
       "HTTPS://User@WWW.Example.COM:8443/a?b=c#d", "example.com.", "www.example.com:80",
-      "sub.example.co.uk/path", "not a domain"
+      "https://example.com:/events", "sub.example.co.uk/path", "not a domain"
     )),
-    c("example.com", "example.com", "example.com", "sub.example.co.uk", "not a domain")
+    c("example.com", "example.com", "example.com", "example.com",
+      "sub.example.co.uk", "not a domain")
   )
 })
 

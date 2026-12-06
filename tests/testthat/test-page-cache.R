@@ -129,3 +129,18 @@ test_that("cache_clear refuses a directory it should never touch", {
   expect_error(cache_clear("~"), class = "rdomains_invalid_input")
   expect_error(cache_clear("/"), class = "rdomains_invalid_input")
 })
+
+test_that("cache_clear only removes html and meta subtrees, preserving unrelated files", {
+  dir <- withr::local_tempdir()
+  unrelated <- file.path(dir, "v3", "unrelated.txt")
+  dir.create(dirname(unrelated), recursive = TRUE)
+  writeLines("keep", unrelated)
+  expect_equal(cache_clear(dir), 0L)
+  expect_true(file.exists(unrelated))
+})
+
+test_that("cache keys distinguish user_agent", {
+  k1 <- cache_key("https://a.com", cache_settings(TRUE, character(), 1000, "Desktop"))
+  k2 <- cache_key("https://a.com", cache_settings(TRUE, character(), 1000, "Mobile"))
+  expect_false(identical(k1, k2))
+})
