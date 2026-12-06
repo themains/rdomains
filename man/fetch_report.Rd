@@ -7,7 +7,7 @@
 fetch_report(x)
 }
 \arguments{
-\item{x}{A tibble from \code{\link[=collect_content]{collect_content()}} or \code{\link[=pie_cat]{pie_cat()}}.}
+\item{x}{A tibble from \code{\link[=collect_content]{collect_content()}} or any \verb{*_cat()} classifier.}
 }
 \value{
 A one-row tibble: \code{n}, \code{ok}, \code{failed}, \code{no_match}, \code{retryable}, and list-columns

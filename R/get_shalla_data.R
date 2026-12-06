@@ -9,6 +9,7 @@
 #' @param outdir    Optional; folder to which you want to save the file; Default is same folder
 #' @param overwrite Optional; default is FALSE. If TRUE, the file is overwritten.
 #'
+#' @return Invisibly, the absolute path to the downloaded file.
 #' @export
 #'
 #' @references \url{https://web.archive.org/web/20210502020725/http://www.shallalist.de/}

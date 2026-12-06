@@ -261,6 +261,7 @@ test_that("the default is a batch job with a state file derived from the request
 })
 
 test_that("a provider without a batch API is refused, not emulated", {
+  withr::local_envvar(R_USER_CACHE_DIR = withr::local_tempdir())
   chat <- ellmer::chat_openai_compatible(base_url = "http://127.0.0.1:9", model = "x",
     credentials = function() "fixture"
   )
@@ -270,20 +271,58 @@ test_that("a provider without a batch API is refused, not emulated", {
   )
 })
 
+test_that("derived batch state files distinguish base_url and system_prompt", {
+  withr::local_envvar(R_USER_CACHE_DIR = withr::local_tempdir())
+  ch_a <- ellmer::chat_openai(
+    model = "gpt-6-luna", credentials = function() "fixture",
+    base_url = "https://a.example/v1"
+  )
+  ch_b <- ellmer::chat_openai(
+    model = "gpt-6-luna", credentials = function() "fixture",
+    base_url = "https://b.example/v1"
+  )
+  ch_sys <- ellmer::chat_openai(
+    model = "gpt-6-luna", credentials = function() "fixture",
+    base_url = "https://a.example/v1", system_prompt = "Custom prompt"
+  )
+  prompts <- list("prompt")
+  path_a <- rdomains:::llm_state_file(ch_a, prompts)
+  path_b <- rdomains:::llm_state_file(ch_b, prompts)
+  path_sys <- rdomains:::llm_state_file(ch_sys, prompts)
+  expect_false(identical(path_a, path_b))
+  expect_false(identical(path_a, path_sys))
+})
+
 test_that("options fail before any request and empty input performs none", {
   chat <- ellmer::chat_openai(model = "gpt-6-luna", credentials = function() "fixture",
     base_url = "http://127.0.0.1:9"
   )
-  for (bad in list(character(), NA_character_, "", c("news", "news"))) {
+  for (bad in list(character(), NA_character_, "", c("news", "news"), c("news", "news "))) {
     expect_error(llm_cat("a.com", chat, categories = bad), "categories")
   }
   expect_error(llm_cat("a.com", chat, mode = "nope"), "mode")
   expect_error(llm_cat("a.com", chat, state_file = "job.txt"), "json")
+  expect_error(llm_cat("a.com", chat, state_file = "   .json"), "json")
+  expect_error(
+    llm_cat("a.com", chat, state_file = file.path(tempdir(), "no-such-dir-xyz", "job.json")),
+    "does not exist"
+  )
   expect_error(llm_cat("a.com", chat, mode = "parallel", state_file = "job.json"), "state_file")
+  expect_error(llm_cat("a.com", chat, mode = "parallel", wait = FALSE), "wait")
   expect_error(llm_cat("a.com", chat, max_active = 0), "max_active")
   expect_error(llm_cat("a.com", "gpt-6-luna"), "ellmer chat")
   expect_error(openai_cat("a.com", api_key = "fixture", model = ""), "model")
   expect_error(openai_cat("a.com", api_key = ""), "api_key")
+  expect_error(openai_cat("a.com", api_key = "fixture", base_url = "   "), "base_url")
+  expect_error(claude_cat("a.com", api_key = "fixture", base_url = ""), "base_url")
+
+  # Invalid options fail even on empty domains without needing an API key.
+  expect_error(openai_cat(character(), mode = "nope"), "mode")
+  expect_error(openai_cat(character(), categories = character()), "categories")
+  expect_error(openai_cat(character(), state_file = "bad.txt"), "json")
+  expect_error(openai_cat(character(), api_key = ""), "api_key")
+  expect_error(claude_cat(character(), mode = "nope"), "mode")
+  expect_error(claude_cat(character(), base_url = 123))
 
   empty <- llm_cat(character(), chat)
   expect_equal(nrow(empty), 0L)

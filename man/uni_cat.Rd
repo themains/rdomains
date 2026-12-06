@@ -16,8 +16,8 @@ A tibble following \link{classification_results}. Source-specific data are
 retained in \code{details}; all source labels are retained in \code{labels}.
 }
 \description{
-Fetches university domain json from:
-\url{https://raw.githubusercontent.com/Hipo/university-domains-list/master/world_universities_and_domains.json} # nolint: line_length_linter.
+Fetches the Hipo university domains JSON list from
+\href{https://github.com/Hipo/university-domains-list}{Hipo/university-domains-list}.
 }
 \examples{
 \dontrun{

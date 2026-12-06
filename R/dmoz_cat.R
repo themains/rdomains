@@ -30,6 +30,7 @@
 #' }
 dmoz_cat <- function(domains, use_file = NULL) {
   validate_domains(domains)
+  validate_use_file(use_file)
   if (!length(domains)) {
     return(classification_result(domains, "dmoz", "list_membership", "lookup"))
   }

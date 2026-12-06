@@ -11,6 +11,9 @@ get_shalla_data(outdir = ".", overwrite = FALSE)
 
 \item{overwrite}{Optional; default is FALSE. If TRUE, the file is overwritten.}
 }
+\value{
+Invisibly, the absolute path to the downloaded file.
+}
 \description{
 Shallalist service was discontinued in January 2022. This function downloads
 the last archived copy (from 1/14/22) that we have preserved on GitHub.

@@ -65,22 +65,9 @@ llm_cat <- function(domains, chat, categories = NULL,
                     mode = c("batch", "parallel", "sequential"), state_file = NULL,
                     max_active = 10, rpm = 500, wait = TRUE) {
   validate_domains(domains)
-  mode <- arg_match(mode)
-  categories <- categories %||% web_categories()
-  validate_categories(categories)
-  validate_number(max_active, "max_active", lower = 1, integer = TRUE)
-  validate_number(rpm, "rpm", lower = 1)
-  assert_logical(wait, len = 1, any.missing = FALSE)
-  if (mode == "batch") {
-    if (!is.null(state_file)) {
-      assert_character(state_file, len = 1, any.missing = FALSE, min.chars = 1)
-      if (!grepl("\\.json$", state_file)) {
-        cli_abort("{.arg state_file} must be a path ending in {.file .json}.")
-      }
-    }
-  } else if (!is.null(state_file)) {
-    cli_abort("{.arg state_file} applies only to {.code mode = \"batch\"}.")
-  }
+  validated <- validate_llm_args(mode, categories, state_file, max_active, rpm, wait)
+  mode <- validated$mode
+  categories <- validated$categories
   if (!inherits(chat, "Chat")) {
     cli_abort(c(
       "{.arg chat} must be an ellmer chat object.",
@@ -104,7 +91,7 @@ llm_cat <- function(domains, chat, categories = NULL,
   )
   out <- if (mode == "batch") {
     if (is.null(state_file)) {
-      state_file <- llm_state_file(provider, model, prompts)
+      state_file <- llm_state_file(chat, prompts)
       cli_inform(
         "Batch job recorded in {.file {state_file}}; rerun the same call to resume.",
         class = "rdomains_batch_state"
@@ -163,12 +150,68 @@ llm_cat <- function(domains, chat, categories = NULL,
   result
 }
 
+#' Validate shared LLM classification options before any API call or empty return
+#' @keywords internal
+#' @noRd
+validate_llm_args <- function(mode, categories, state_file, max_active, rpm, wait) {
+  mode <- arg_match(mode, values = c("batch", "parallel", "sequential"))
+  categories <- categories %||% web_categories()
+  validate_categories(categories)
+  validate_number(max_active, "max_active", lower = 1, integer = TRUE)
+  validate_number(rpm, "rpm", lower = 1)
+  assert_logical(wait, len = 1, any.missing = FALSE)
+  if (mode == "batch") {
+    if (!is.null(state_file)) {
+      assert_character(state_file, len = 1, any.missing = FALSE, min.chars = 1)
+      base <- basename(state_file)
+      if (!grepl("\\.json$", state_file) || !nzchar(trimws(sub("\\.json$", "", base)))) {
+        cli_abort("{.arg state_file} must be a non-empty path ending in {.file .json}.")
+      }
+      parent <- dirname(state_file)
+      if (!dir.exists(parent)) {
+        cli_abort("Directory for {.arg state_file} does not exist: {.file {parent}}.")
+      }
+    }
+  } else {
+    if (!is.null(state_file)) {
+      cli_abort("{.arg state_file} applies only to {.code mode = \"batch\"}.")
+    }
+    if (!isTRUE(wait)) {
+      cli_abort("{.arg wait} applies only to {.code mode = \"batch\"}.")
+    }
+  }
+  list(mode = mode, categories = categories)
+}
+
+#' Validate an optional API base URL
+#' @keywords internal
+#' @noRd
+validate_base_url <- function(base_url) {
+  if (is.null(base_url)) {
+    return(invisible(NULL))
+  }
+  assert_character(base_url, len = 1, any.missing = FALSE, min.chars = 1)
+  if (!nzchar(trimws(base_url))) {
+    cli_abort("{.arg base_url} must not be blank.")
+  }
+  invisible(base_url)
+}
+
 # A batch job is identified by what was asked of whom, so the same call always finds
-# the same state file and a different vocabulary or model never collects another job.
-llm_state_file <- function(provider, model, prompts) {
+# the same state file and a different vocabulary, model, endpoint or system prompt
+# never collects another job.
+llm_state_file <- function(chat, prompts) {
+  prov <- chat$get_provider()
+  key <- list(
+    provider = tolower(prov@name),
+    base_url = tryCatch(prov@base_url, error = function(e) NULL),
+    model = chat$get_model(),
+    system_prompt = tryCatch(chat$get_system_prompt(), error = function(e) NULL),
+    prompts = prompts
+  )
   dir <- file.path(rdomains_cache_dir(), "llm-batches")
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  file.path(dir, paste0(rlang::hash(list(provider, model, prompts)), ".json"))
+  file.path(dir, paste0(rlang::hash(key), ".json"))
 }
 
 #' Run prompts so that one unparseable reply fails only its own row

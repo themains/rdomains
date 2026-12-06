@@ -243,8 +243,11 @@ collect_content <- function(domains = NULL,
   checkmate::assert_flag(obey_robots)
   checkmate::assert_flag(archive_fallback)
   assert_character(cache_dir, len = 1, any.missing = FALSE, min.chars = 1)
+  if (!nzchar(trimws(cache_dir))) cli_abort("{.arg cache_dir} must not be blank.")
   assert_character(allow_hosts, any.missing = FALSE, min.chars = 1)
+  if (any(!nzchar(trimws(allow_hosts)))) cli_abort("{.arg allow_hosts} must not contain blanks.")
   assert_character(user_agent, len = 1, any.missing = FALSE, min.chars = 1)
+  if (!nzchar(trimws(user_agent))) cli_abort("{.arg user_agent} must not be blank.")
   if (!is.null(archive_date)) validate_archive_date(archive_date)
   clean <- clean_domains(domains)
 

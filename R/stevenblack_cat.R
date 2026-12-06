@@ -31,6 +31,7 @@
 #' }
 stevenblack_cat <- function(domains, use_file = NULL) {
   validate_domains(domains)
+  validate_use_file(use_file)
   result <- classification_result(domains, "stevenblack", "list_membership", "lookup")
   if (!length(domains)) {
     return(result)

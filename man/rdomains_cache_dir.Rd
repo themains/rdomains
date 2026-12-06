@@ -2,7 +2,7 @@
 % Please edit documentation in R/page_cache.R
 \name{rdomains_cache_dir}
 \alias{rdomains_cache_dir}
-\title{A persistent cache directory for fetched pages}
+\title{A persistent cache directory for fetched pages and batch state}
 \usage{
 rdomains_cache_dir()
 }
@@ -11,8 +11,10 @@ Path to the per-user cache directory, as a string.
 }
 \description{
 Returns the conventional per-user cache location for the package. It deliberately does
-\strong{not} create the directory: pass it to \code{\link[=collect_content]{collect_content()}} to opt in, and until you do
-nothing is written outside the session's temporary directory.
+\strong{not} create the directory: pass it to \code{\link[=collect_content]{collect_content()}} to opt in to persistent page
+caching (otherwise pages stay in the session's temporary directory). \code{\link[=llm_cat]{llm_cat()}} also
+stores derived batch \code{state_file} paths under this directory when \code{mode = "batch"} and
+\code{state_file} is \code{NULL}.
 }
 \examples{
 rdomains_cache_dir()

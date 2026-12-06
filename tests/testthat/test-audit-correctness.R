@@ -86,3 +86,49 @@ test_that("malformed URLs remain failed rows rather than aborting the batch", {
   expect_equal(result$stage, rep("validate", length(inputs)))
   expect_equal(result$error_code, rep("invalid_domain", length(inputs)))
 })
+
+test_that("boundary validation rejects invalid explicit arguments even on empty input", {
+  expect_error(ut1_cat(character(), use_file = 123))
+  expect_error(shalla_cat(character(), use_file = "   "), "use_file")
+  expect_error(dmoz_cat(character(), use_file = NA_character_))
+  expect_error(stevenblack_cat(character(), use_file = c("a", "b")))
+  expect_error(uni_cat(character(), use_file = ""))
+  expect_error(virustotal_cat(character(), api_key = 123))
+  expect_error(virustotal_cat(character(), api_key = "   "), "api_key")
+
+  expect_error(pie_cat(pages = list(provider = "piedomains")), "pages")
+  expect_error(pie_cat(domains = character(), model = "   "), "model")
+
+  expect_error(collect_content(character(), cache_dir = "   "), "cache_dir")
+  expect_error(collect_content(character(), allow_hosts = "   "), "allow_hosts")
+  expect_error(collect_content(character(), user_agent = "   "), "user_agent")
+  expect_error(rdomains:::source_destination("   ", "x.csv", FALSE), "outdir")
+
+  expect_error(page_signals("<html></html>", status = NA_character_), "status")
+})
+
+test_that("get_ut1_data keeps real lists when Sys.readlink returns NA", {
+  src <- withr::local_tempdir()
+  dir.create(file.path(src, "blacklists", "news"), recursive = TRUE)
+  writeLines("example.com", file.path(src, "blacklists", "news", "domains"))
+  writeLines("black", file.path(src, "blacklists", "news", "usage"))
+  archive <- withr::local_tempfile(fileext = ".tar.gz")
+  withr::with_dir(src, utils::tar(archive, "blacklists", compression = "gzip"))
+
+  out_dir <- withr::local_tempdir()
+  local_mocked_bindings(
+    download_source = function(url, path) {
+      file.copy(archive, path, overwrite = TRUE)
+      list(
+        source_url = url,
+        source_last_published = "2026-12-01",
+        source_fetched_at = "2026-12-06T00:00:00Z"
+      )
+    },
+    read_symlink = function(paths) rep(NA_character_, length(paths))
+  )
+  out <- suppressMessages(get_ut1_data(outdir = out_dir, overwrite = TRUE))
+  rows <- utils::read.csv(out, stringsAsFactors = FALSE)
+  expect_equal(rows$domain, "example.com")
+  expect_equal(rows$category, "news")
+})

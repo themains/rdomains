@@ -154,10 +154,24 @@ validate_number <- function(x, name, lower = 0, upper = Inf, integer = FALSE) {
 #' @noRd
 validate_categories <- function(categories) {
   assert_character(categories, min.len = 1, any.missing = FALSE, min.chars = 1)
-  if (any(!nzchar(trimws(categories))) || anyDuplicated(categories)) {
+  if (any(!nzchar(trimws(categories))) || anyDuplicated(trimws(categories))) {
     cli_abort("{.arg categories} must contain distinct nonblank names.")
   }
   invisible(categories)
+}
+
+#' Validate an optional use_file path argument without touching disk
+#' @keywords internal
+#' @noRd
+validate_use_file <- function(use_file) {
+  if (is.null(use_file)) {
+    return(invisible(NULL))
+  }
+  assert_character(use_file, len = 1, any.missing = FALSE, min.chars = 1)
+  if (!nzchar(trimws(use_file))) {
+    cli_abort("{.arg use_file} must not be blank.")
+  }
+  invisible(use_file)
 }
 
 #' Validate a model name

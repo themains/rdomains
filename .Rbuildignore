@@ -16,7 +16,7 @@
 ^Meta$
 ^pkgdown$
 ^CRAN-SUBMISSION$
-.claude/
+^\.claude$
 CLAUDE.md
 AGENTS.md
 ^README\.md$
@@ -28,3 +28,4 @@ AGENTS.md
 ^tests/testthat/testthat-problems\.rds$
 ^\.codespellrc$
 ^lychee\.toml$
+(^|/)\.DS_Store$

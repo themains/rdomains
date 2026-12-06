@@ -43,9 +43,9 @@ pie_cat <- function(domains = NULL, pages = NULL, threshold = 0.10, model = NULL
     if (!is.null(domains)) cli_abort("Supply either {.arg domains} or {.arg pages}, not both.")
   }
   if (!is.null(model)) {
-    assert_character(model, len = 1, any.missing = FALSE, min.chars = 1)
+    validate_model(model)
   }
-  if (!is.null(pages) && "provider" %in% names(pages)) {
+  if (is.data.frame(pages) && "provider" %in% names(pages)) {
     if (!all(pages$provider == "piedomains")) {
       cli_abort("Only piedomains results can be retried as pages.")
     }

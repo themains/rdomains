@@ -4,9 +4,9 @@
 #' The function retrieves domain analysis results including categories from various security
 #' services. Not all services will have categories for all domains.
 #'
-#' Get the API Access Key from \url{https://www.virustotal.com/}. Either pass the API Key to the function # nolint: line_length_linter.
-#' or set the environmental variable: \code{VirustotalToken}. Environment variables persist within
-#' a R session.
+#' Get the API Access Key from \url{https://www.virustotal.com/}. Either pass the API key to
+#' the function or set the `VIRUSTOTAL_API_KEY` (or legacy `VirustotalToken`) environment
+#' variable. Environment variables persist within an R session.
 #'
 #' @param domains domain names as character vector
 #' @param api_key virustotal API key
@@ -23,6 +23,9 @@
 #' }
 virustotal_cat <- function(domains, api_key = NULL) {
   validate_domains(domains)
+  if (!is.null(api_key)) {
+    get_api_key(api_key, c("VIRUSTOTAL_API_KEY", "VirustotalToken"), "VirusTotal")
+  }
   result <- classification_result(domains, "virustotal", "vendor_report", "lookup")
   if (!length(domains)) {
     return(result)

@@ -275,7 +275,9 @@ page_signals <- function(html, text = NULL, domain = "", status = NULL) {
   assert_character(html, len = 1, any.missing = FALSE)
   if (!is.null(text)) assert_character(text, len = 1, any.missing = FALSE)
   if (!is.null(domain)) assert_character(domain, len = 1, any.missing = TRUE)
-  if (length(status) == 1L && is.na(status)) status <- NULL
+  if (length(status) == 1L && (is.numeric(status) || is.logical(status)) && is.na(status)) {
+    status <- NULL
+  }
   if (!is.null(status)) validate_number(status, "status", lower = 100, upper = 599, integer = TRUE)
   if (is.null(text)) {
     text <- html_text_content(html)$text

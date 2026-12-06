@@ -21,9 +21,9 @@ The function retrieves domain analysis results including categories from various
 services. Not all services will have categories for all domains.
 }
 \details{
-Get the API Access Key from \url{https://www.virustotal.com/}. Either pass the API Key to the function # nolint: line_length_linter.
-or set the environmental variable: \code{VirustotalToken}. Environment variables persist within
-a R session.
+Get the API Access Key from \url{https://www.virustotal.com/}. Either pass the API key to
+the function or set the \code{VIRUSTOTAL_API_KEY} (or legacy \code{VirustotalToken}) environment
+variable. Environment variables persist within an R session.
 }
 \examples{
 \dontrun{

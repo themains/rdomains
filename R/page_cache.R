@@ -11,11 +11,13 @@
 #' @noRd
 NULL
 
-#' A persistent cache directory for fetched pages
+#' A persistent cache directory for fetched pages and batch state
 #'
 #' Returns the conventional per-user cache location for the package. It deliberately does
-#' **not** create the directory: pass it to [collect_content()] to opt in, and until you do
-#' nothing is written outside the session's temporary directory.
+#' **not** create the directory: pass it to [collect_content()] to opt in to persistent page
+#' caching (otherwise pages stay in the session's temporary directory). [llm_cat()] also
+#' stores derived batch `state_file` paths under this directory when `mode = "batch"` and
+#' `state_file` is `NULL`.
 #'
 #' @return Path to the per-user cache directory, as a string.
 #'

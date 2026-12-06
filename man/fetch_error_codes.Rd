@@ -10,7 +10,8 @@ fetch_error_codes()
 A tibble with columns \code{code}, \code{stage}, \code{retryable} and \code{description}.
 }
 \description{
-The closed set of \code{error_code} values that \code{\link[=collect_content]{collect_content()}} and \code{\link[=pie_cat]{pie_cat()}} can
+The closed set of \code{error_code} values that \code{\link[=collect_content]{collect_content()}} and the package's
+classifiers (such as \code{\link[=pie_cat]{pie_cat()}}, \code{\link[=llm_cat]{llm_cat()}} and \code{\link[=virustotal_cat]{virustotal_cat()}}) can
 return, with the pipeline stage each belongs to and whether it is worth retrying.
 }
 \details{

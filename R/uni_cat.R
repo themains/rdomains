@@ -1,7 +1,7 @@
 #' Get Category from University Domain List
 #'
-#' Fetches university domain json from:
-#' \url{https://raw.githubusercontent.com/Hipo/university-domains-list/master/world_universities_and_domains.json} # nolint: line_length_linter.
+#' Fetches the Hipo university domains JSON list from
+#' [Hipo/university-domains-list](https://github.com/Hipo/university-domains-list).
 #'
 #' @param domains Vector of domain names.
 #' @param use_file Optional saved Hipo JSON file. Otherwise downloaded once per session.
@@ -10,12 +10,12 @@
 #'   retained in `details`; all source labels are retained in `labels`.
 #'
 #' @export
-#' @importFrom dplyr bind_cols
 #' @examples \dontrun{
 #' uni_cat(domains = "http://www.google.com")
 #' }
 uni_cat <- function(domains, use_file = NULL) {
   validate_domains(domains)
+  validate_use_file(use_file)
   if (!length(domains)) {
     return(classification_result(domains, "uni", "list_membership", "lookup"))
   }

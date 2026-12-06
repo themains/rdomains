@@ -68,7 +68,8 @@ get_ut1_data <- function(outdir = "./", overwrite = FALSE) {
   # distinct labels has no single `category`. Keep the link target only. Windows does
   # not restore directory symlinks, so the alias directories do not exist there.
   categories <- basename(dirname(files))
-  alias <- nzchar(Sys.readlink(dirname(files)))
+  link <- read_symlink(dirname(files))
+  alias <- !is.na(link) & nzchar(link)
   keep <- !categories %in% CONTENTLESS & !alias
   dropped_lists <- categories[!keep & !alias]
   aliases <- categories[alias]
@@ -121,4 +122,8 @@ get_ut1_data <- function(outdir = "./", overwrite = FALSE) {
     }
   ))
   invisible(output_file)
+}
+
+read_symlink <- function(paths) {
+  Sys.readlink(paths)
 }

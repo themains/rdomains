@@ -7,12 +7,13 @@
 \title{rdomains: Classify Domains by their Content}
 \description{
 Want to know what kind of content is carried on a domain?
-Get the results quickly using rdomains. The package provides access to virustotal
-API, UT-Capitole, archived lists, OpenAI models and Anthropic Claude models.
+Get the results quickly using rdomains. The package provides access to VirusTotal
+API, UT-Capitole, Steven Black, university and archived lists, OpenAI and Anthropic
+Claude models, and any LLM provider supported by ellmer via \code{\link[=llm_cat]{llm_cat()}}.
 Use \code{\link[=pie_cat]{pie_cat()}} to classify fetched content through the Python piedomains text model.
 }
 \details{
-To learn how to use rdomains, see this vignette: \url{../doc/rdomains.html}.
+To learn how to use rdomains, run \code{vignette("rdomains")}.
 }
 \seealso{
 Useful links:

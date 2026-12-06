@@ -6,8 +6,9 @@
 
 `rdomains` collects website content and classifies it with
 [piedomains](https://github.com/themains/piedomains). It also provides domain-list
-lookups, VirusTotal vendor reports, and domain-name inference through OpenAI and
-Anthropic. Results retain the original input, source, labels, and failure reason.
+lookups, VirusTotal vendor reports, and domain-name inference through OpenAI,
+Anthropic, or any LLM provider supported by ellmer. Results retain the original
+input, source, labels, and failure reason.
 
 Choose the source by the question you need answered:
 
@@ -18,7 +19,7 @@ Choose the source by the question you need answered:
 | Which lists contain this domain? | `ut1_cat()`, `stevenblack_cat()`, `shalla_cat()`, `dmoz_cat()` | Source-specific memberships |
 | Is this a listed university domain? | `uni_cat()` | University directory records |
 | What do security vendors report? | `virustotal_cat()` | Vendor labels |
-| What category does a name suggest? | `openai_cat()`, `claude_cat()` | Name-only inference; no page fetch |
+| What category does a name suggest? | `llm_cat()`, `openai_cat()`, `claude_cat()` | Name-only inference; no page fetch |
 
 ## Install
 
@@ -74,9 +75,8 @@ The realized timestamp and collection details are retained in each result's
 The default model is the pinned 44-label
 [`gojiberries/piedomains-text`](https://huggingface.co/gojiberries/piedomains-text)
 checkpoint, based on `jhu-clsp/mmBERT-base`. Its model card documents drugs/retail
-confusion. This release repairs software behavior; it does not establish new
-classification accuracy or update those weights. Check labels against independent
-evidence before using them as research outcomes.
+confusion. Check labels against independent evidence before using them as research
+outcomes.
 
 `threshold` controls which alternative probabilities appear in `labels`; it is not
 an abstention threshold and always retains the predicted category. Pass `model` to

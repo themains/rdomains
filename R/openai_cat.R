@@ -27,6 +27,11 @@ openai_cat <- function(domains, api_key = NULL, categories = NULL, model = "gpt-
                        max_active = 10, rpm = 500, wait = TRUE, base_url = NULL) {
   validate_domains(domains)
   validate_model(model)
+  validate_base_url(base_url)
+  validated <- validate_llm_args(mode, categories, state_file, max_active, rpm, wait)
+  if (!is.null(api_key)) {
+    get_api_key(api_key, "OPENAI_API_KEY", "OpenAI")
+  }
   if (!length(domains)) {
     return(classification_result(domains, "openai", "domain_name"))
   }
@@ -38,7 +43,8 @@ openai_cat <- function(domains, api_key = NULL, categories = NULL, model = "gpt-
     params = ellmer::params(max_tokens = 64, reasoning_effort = "none"),
     echo = "none"
   )
-  llm_cat(domains, chat, categories,
-    mode = mode, state_file = state_file, max_active = max_active, rpm = rpm, wait = wait
+  llm_cat(domains, chat, validated$categories,
+    mode = validated$mode, state_file = state_file,
+    max_active = max_active, rpm = rpm, wait = wait
   )
 }

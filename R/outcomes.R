@@ -56,7 +56,8 @@ RD_ERROR_CODES <- tribble(
 
 #' Reasons a domain can fail to get a category
 #'
-#' The closed set of `error_code` values that [collect_content()] and [pie_cat()] can
+#' The closed set of `error_code` values that [collect_content()] and the package's
+#' classifiers (such as [pie_cat()], [llm_cat()] and [virustotal_cat()]) can
 #' return, with the pipeline stage each belongs to and whether it is worth retrying.
 #'
 #' Shared strings retain their meaning in `piedomains`. R-specific acquisition
@@ -82,7 +83,7 @@ fetch_error_codes <- function() {
 #' snapshot goes stale the moment you filter the rows; recomputing means
 #' `fetch_report(subset(x, retryable))` is always correct.
 #'
-#' @param x A tibble from [collect_content()] or [pie_cat()].
+#' @param x A tibble from [collect_content()] or any `*_cat()` classifier.
 #'
 #' @return A one-row tibble: `n`, `ok`, `failed`, `no_match`, `retryable`, and list-columns
 #'   `by_stage`, `by_reason` and `missing` (the `domain_name` of every failed row;

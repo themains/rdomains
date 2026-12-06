@@ -79,6 +79,7 @@ validate_lookup <- function(data, columns, allow_missing = character()) {
 #' @noRd
 source_destination <- function(outdir, filename, overwrite) {
   assert_character(outdir, len = 1, any.missing = FALSE, min.chars = 1)
+  if (!nzchar(trimws(outdir))) cli_abort("{.arg outdir} must not be blank.")
   checkmate::assert_flag(overwrite)
   if (!dir.exists(outdir) && !dir.create(outdir, recursive = TRUE)) {
     cli_abort("Could not create {.file {outdir}}.", class = "rdomains_file_error")
