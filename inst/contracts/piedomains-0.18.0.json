@@ -35,13 +35,7 @@
     "http_error",
     "timeout"
   ],
-  "unsupported_in_r": [
-    "missing_screenshot",
-    "llm_error",
-    "cannot_classify",
-    "tls_error",
-    "browser_missing"
-  ],
+  "unsupported_in_r": [],
   "retryability_exceptions": {
     "http_error": "R separates transient statuses into http_unavailable; ordinary HTTP failures are not automatically retried.",
     "bot_blocked": "R requires an explicit archive fallback; a direct retry of the same bot challenge is not advised. Archive failures retain their own retryable code."

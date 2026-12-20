@@ -194,3 +194,50 @@ test_that("successive model choices reach Python and leave its settings as they 
   expect_equal(reticulate::py_eval("_rd_selected_models"),
                c("fixture/alpha", "fixture/beta", "r-original", "fixture/failure"))
 })
+
+test_that("domains go through piedomains' own pipeline, with its outcomes and settings", {
+  python <- Sys.getenv("RDOMAINS_TEST_PYTHON")
+  skip_if(!nzchar(python), "Set RDOMAINS_TEST_PYTHON to exercise installed piedomains")
+  skip_if_not_installed("reticulate")
+  reticulate::use_python(python, required = TRUE)
+  reticulate::py_run_string(paste(
+    "from piedomains.api import DomainClassifier",
+    "from piedomains.config import get_config",
+    "_rd_run = DomainClassifier.classify_by_text",
+    "_rd_seen = []",
+    "def _rd_fake_run(self, domains, archive_date=None, use_cache=True):",
+    "    _rd_seen.append((list(domains), archive_date, get_config().crawl_delay))",
+    "    ok = {'domain': domains[0], 'status': 'ok', 'category': 'news', 'confidence': 0.7,",
+    "          'raw_predictions': {'news': 0.7, 'politics': 0.2, 'sports': 0.1},",
+    "          'source': 'archive', 'snapshot_timestamp': '20261125014202',",
+    "          'date_time_collected': '2026-12-20T07:23:55.1+00:00', 'error_code': None,",
+    "          'stage': 'infer', 'retryable': False}",
+    "    blocked = {'domain': domains[1], 'status': 'failed', 'category': None,",
+    "               'confidence': None, 'raw_predictions': None, 'source': None,",
+    "               'error_code': 'bot_blocked', 'stage': 'fetch', 'retryable': True,",
+    "               'error': 'challenge page', 'date_time_collected': None}",
+    "    return {'results': [ok, blocked], 'report': {}}",
+    "DomainClassifier.classify_by_text = _rd_fake_run",
+    "_rd_delay = get_config().crawl_delay",
+    sep = "\n"
+  ))
+  withr::defer(reticulate::py_run_string("DomainClassifier.classify_by_text = _rd_run"))
+  out <- pie_cat(c("a.example", "b.example"), threshold = 0.15, crawl_delay = 7,
+                 archive_date = "20261201")
+  expect_equal(out$status, c("ok", "failed"))
+  expect_equal(out$category, c("news", NA))
+  expect_equal(out$error_code, c(NA, "bot_blocked"))
+  expect_equal(out$retryable, c(FALSE, TRUE))
+  expect_equal(out$stage, c("infer", "fetch"))
+  expect_equal(sort(out$labels[[1]]$category), c("news", "politics"))
+  expect_equal(out$evidence_type, c("archived_content", "page_content"))
+  expect_equal(out$source_last_published, c("2026-11-25", NA))
+  expect_equal(out$source_fetched_at, c("2026-12-20T07:23:55Z", NA))
+  seen <- reticulate::py_eval("_rd_seen")[[1]]
+  expect_equal(seen[[1]], c("a.example", "b.example"))
+  expect_equal(seen[[2]], "20261201")
+  expect_equal(seen[[3]], 7)
+  expect_equal(reticulate::py_eval("get_config().crawl_delay"), reticulate::py_eval("_rd_delay"))
+  expect_error(pie_cat("a.example", crawl_dely = 2), "Not a piedomains setting")
+  expect_error(pie_cat(pages = out), "no saved HTML")
+})
