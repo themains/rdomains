@@ -1,17 +1,19 @@
 {
   "schema_version": 1,
-  "piedomains_version": "0.15.0",
-  "upstream_commit": "33fe0e8e0cf90aa1916f46abdceb07d93d09a7bd",
+  "piedomains_version": "0.18.0",
+  "upstream_commit": "73fe2e5df218d068d87c1938c57a4a7e3bc04bd3",
   "python_codes": [
     "invalid_domain",
     "dns_error",
     "private_address",
     "connection_error",
+    "tls_error",
     "timeout",
     "http_error",
     "robots_blocked",
     "content_type_rejected",
     "content_too_large",
+    "browser_missing",
     "no_archive_snapshot",
     "archive_rate_limited",
     "empty_text",
@@ -36,7 +38,9 @@
   "unsupported_in_r": [
     "missing_screenshot",
     "llm_error",
-    "cannot_classify"
+    "cannot_classify",
+    "tls_error",
+    "browser_missing"
   ],
   "retryability_exceptions": {
     "http_error": "R separates transient statuses into http_unavailable; ordinary HTTP failures are not automatically retried.",

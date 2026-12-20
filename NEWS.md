@@ -1,3 +1,16 @@
+# rdomains (development version)
+
+- `pie_cat()` requires Python piedomains 0.18.0 or newer. 0.17.0 moved the text model
+  to `piedomains.classify.text` and made settings attributes, so rdomains 0.7.0 failed
+  on any current install. With 0.18.0 the model reads the page's title and meta
+  description ahead of its body text, which on piedomains' UT1 evaluation raised
+  correct labels from 878 to 942 of 1,558; labels from `pie_cat()` change accordingly.
+- A `model` choice now reaches piedomains through its `configure()` and is undone
+  afterwards; piedomains reads `PIEDOMAINS_TEXT_MODEL` only once per session, so setting
+  that variable from R after the first call had no effect.
+- The outcome contract is `inst/contracts/piedomains-0.18.0.json`. Its new codes,
+  `tls_error` and `browser_missing`, are not produced by rdomains' own fetcher.
+
 # rdomains 0.7.0
 
 ## LLM classification on ellmer

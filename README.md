@@ -42,12 +42,12 @@ install `reticulate` and declare the Python requirements before initializing Pyt
 
 ```r
 install.packages("reticulate")
-reticulate::py_require("piedomains==0.15.0", python_version = ">=3.12")
+reticulate::py_require("piedomains==0.18.0", python_version = ">=3.12")
 ```
 
 Reticulate can create the environment. To use an existing environment instead, set
 `RETICULATE_PYTHON` before loading Python; that environment must contain
-`piedomains>=0.15.0`. Model weights download from Hugging Face on first use. After
+`piedomains>=0.18.0`. Model weights download from Hugging Face on first use. After
 one successful model load, `HF_HUB_OFFLINE=1` permits inference from cached weights.
 Offline operation also requires saved HTML: collecting a live page needs a network.
 

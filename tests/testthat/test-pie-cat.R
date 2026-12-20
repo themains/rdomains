@@ -89,7 +89,7 @@ test_that("Python bridge preserves HTML, duplicate rows, threshold and checkpoin
   withr::defer(.rdomains_env$pie_model <- cached_model)
   reticulate::use_python(python, required = TRUE)
   reticulate::py_run_string(paste(
-    "from piedomains.text import TextClassifier",
+    "from piedomains.classify.text import TextClassifier",
     "from types import SimpleNamespace",
     "_rd_load = TextClassifier.load_models",
     "_rd_score = TextClassifier._predict_text",
@@ -135,7 +135,7 @@ test_that("prediction exceptions are distinct from unavailable backends", {
   expect_equal(out$status, "failed")
 })
 
-test_that("successive model choices reach Python and restore both environments", {
+test_that("successive model choices reach Python and leave its settings as they were", {
   python <- Sys.getenv("RDOMAINS_TEST_PYTHON")
   skip_if(!nzchar(python), "Set RDOMAINS_TEST_PYTHON to exercise installed piedomains")
   skip_if_not_installed("reticulate")
@@ -145,18 +145,18 @@ test_that("successive model choices reach Python and restore both environments",
   withr::defer(.rdomains_env$pie_model <- cached_model)
   withr::local_envvar(c(PIEDOMAINS_TEXT_MODEL = "r-original"))
   reticulate::py_run_string(paste(
-    "import os",
-    "from piedomains.text import TextClassifier, resolve_text_model",
+    "from piedomains.classify.text import TextClassifier, resolve_text_model",
+    "from piedomains.config import configure, get_config",
     "from types import SimpleNamespace",
-    "_rd_previous_env = os.environ.get('PIEDOMAINS_TEXT_MODEL')",
-    "os.environ['PIEDOMAINS_TEXT_MODEL'] = 'python-original'",
+    "_rd_previous_model = get_config().text_model",
+    "configure(text_model='python-original')",
     "_rd_model_load = TextClassifier.load_models",
     "_rd_model_score = TextClassifier._predict_text",
     "_rd_selected_models = []",
     "def _rd_select_model(self, latest=False):",
     "    if self._model is not None and not latest:",
     "        return",
-    "    source = resolve_text_model()",
+    "    source, _ = resolve_text_model()",
     "    _rd_selected_models.append(source)",
     "    if source == 'fixture/failure':",
     "        raise RuntimeError('fixture load failure')",
@@ -171,13 +171,10 @@ test_that("successive model choices reach Python and restore both environments",
   withr::defer(reticulate::py_run_string(paste(
     "TextClassifier.load_models = _rd_model_load",
     "TextClassifier._predict_text = _rd_model_score",
-    "if _rd_previous_env is None:",
-    "    os.environ.pop('PIEDOMAINS_TEXT_MODEL', None)",
-    "else:",
-    "    os.environ['PIEDOMAINS_TEXT_MODEL'] = _rd_previous_env",
+    "configure(text_model=_rd_previous_model)",
     sep = "\n"
   )))
-  Sys.setenv(PIEDOMAINS_TEXT_MODEL = "r-original")
+  python_model <- function() reticulate::py_eval("get_config().text_model")
   page <- pie_page(paste(rep("election journalism government news", 20), collapse = " "))
   for (choice in c("fixture/alpha", "fixture/beta")) {
     result <- pie_cat(pages = page, model = choice)
@@ -185,7 +182,7 @@ test_that("successive model choices reach Python and restore both environments",
     expect_identical(result$model_id, choice)
     expect_identical(result$model_revision, choice)
     expect_identical(Sys.getenv("PIEDOMAINS_TEXT_MODEL"), "r-original")
-    expect_identical(reticulate::py_eval("os.environ['PIEDOMAINS_TEXT_MODEL']"), "python-original")
+    expect_identical(python_model(), "python-original")
   }
   expect_identical(pie_cat(pages = page)$model_id, "r-original")
   expect_warning(
@@ -193,7 +190,7 @@ test_that("successive model choices reach Python and restore both environments",
   )
   expect_identical(failed$error_code, "model_load_error")
   expect_identical(Sys.getenv("PIEDOMAINS_TEXT_MODEL"), "r-original")
-  expect_identical(reticulate::py_eval("os.environ['PIEDOMAINS_TEXT_MODEL']"), "python-original")
+  expect_identical(python_model(), "python-original")
   expect_equal(reticulate::py_eval("_rd_selected_models"),
                c("fixture/alpha", "fixture/beta", "r-original", "fixture/failure"))
 })

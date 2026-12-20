@@ -2,7 +2,7 @@
 #'
 #' Fetches pages with [collect_content()] and passes their original HTML to piedomains
 #' for extraction, tokenization, calibration and classification. The Python package must
-#' be version 0.15.0 or newer. This uses its text classifier, not its image or fusion models.
+#' be version 0.18.0 or newer. This uses its text classifier, not its image or fusion models.
 #'
 #' A current fetch does not guarantee a correct current label. The shipped checkpoint
 #' has known retail/drugs confusion; see its model card. Archive and cached content retain
@@ -12,7 +12,7 @@
 #'
 #' @section Setup:
 #' Install `reticulate` and declare Python requirements before initializing Python:
-#' `reticulate::py_require("piedomains==0.15.0", python_version = ">=3.12")`.
+#' `reticulate::py_require("piedomains==0.18.0", python_version = ">=3.12")`.
 #' Set `RETICULATE_PYTHON` to select an existing Python environment.
 #' Model weights download from Hugging Face on first use. The Python package pins its
 #' default checkpoint; `PIEDOMAINS_TEXT_MODEL` can select another checkpoint or local path.
@@ -179,39 +179,27 @@ infer_pages <- function(domains = NULL, pages = NULL, threshold = 0.10, model = 
 pie_backend <- function(model = NULL) {
   if (!requireNamespace("reticulate", quietly = TRUE) ||
         !reticulate::py_module_available("piedomains")) {
-    cli_abort("Install {.pkg reticulate} and Python {.pkg piedomains} >= 0.15.0.")
+    cli_abort("Install {.pkg reticulate} and Python {.pkg piedomains} >= 0.18.0.")
   }
   version <- reticulate::import("importlib.metadata")$version("piedomains")
-  if (utils::compareVersion(version, "0.15.0") < 0) {
-    cli_abort("piedomains >= 0.15.0 is required; the selected environment has {version}.")
+  if (utils::compareVersion(version, "0.18.0") < 0) {
+    cli_abort("piedomains >= 0.18.0 is required; the selected environment has {version}.")
   }
-  text_mod <- reticulate::import("piedomains.text")
-  config <- reticulate::import("piedomains.config")$get_config()
-  python_env <- reticulate::import("os")$environ
-  previous_python <- python_env$get("PIEDOMAINS_TEXT_MODEL")
-  previous_r <- Sys.getenv("PIEDOMAINS_TEXT_MODEL", unset = NA_character_)
-  on.exit({
-    if (is.null(previous_python)) {
-      python_env$pop("PIEDOMAINS_TEXT_MODEL", NULL)
-    } else {
-      python_env$`__setitem__`("PIEDOMAINS_TEXT_MODEL", previous_python)
-    }
-    if (is.na(previous_r)) {
-      Sys.unsetenv("PIEDOMAINS_TEXT_MODEL")
-    } else {
-      Sys.setenv(PIEDOMAINS_TEXT_MODEL = previous_r)
-    }
-  }, add = TRUE)
-  selected <- model %||% previous_r
-  if (is.na(selected)) {
-    python_env$pop("PIEDOMAINS_TEXT_MODEL", NULL)
-  } else {
-    python_env$`__setitem__`("PIEDOMAINS_TEXT_MODEL", selected)
-  }
-  source <- text_mod$resolve_text_model()
+  text_mod <- reticulate::import("piedomains.classify.text")
+  config_mod <- reticulate::import("piedomains.config")
+  config <- config_mod$get_config()
+  # piedomains reads PIEDOMAINS_TEXT_MODEL once, when its settings are first created,
+  # so the choice made here is passed through configure() and restored afterwards.
+  # Loading happens below, inside that window; later calls reuse the loaded model.
+  previous <- config$text_model
+  on.exit(config_mod$configure(text_model = previous), add = TRUE)
+  selected <- model %||% Sys.getenv("PIEDOMAINS_TEXT_MODEL", unset = NA_character_)
+  config_mod$configure(text_model = if (is.na(selected)) "" else selected)
+  resolved <- text_mod$resolve_text_model()
+  source <- resolved[[1]]
+  pinned <- resolved[[2]]
   key <- hash(list(
-    version, source, config$get("text_max_length"), config$get("extractor"),
-    config$get("text_cleaning")
+    version, source, pinned, config$text_max_length, config$extractor, config$text_cleaning
   ))
   cached <- .rdomains_env$pie_model
   classifier <- if (identical(source, text_mod$DEFAULT_TEXT_MODEL) &&
@@ -240,15 +228,16 @@ pie_backend <- function(model = NULL) {
     })
     out <- classifier$classify_from_paths(paths)
     model_config <- classifier$`_model`$config
-    revision <- if (reticulate::py_has_attr(model_config, "_commit_hash")) {
+    # The revision piedomains pinned (the published model's tested commit), else the
+    # one the loaded checkpoint reports.
+    revision <- pinned %||% if (reticulate::py_has_attr(model_config, "_commit_hash")) {
       model_config$`_commit_hash` %||% NA_character_
     } else {
       NA_character_
     }
-    if (identical(source, text_mod$DEFAULT_TEXT_MODEL)) revision <- text_mod$DEFAULT_TEXT_REVISION
     pie_tidy(out, threshold, list(
       model_repo = source, model_revision = revision, piedomains_version = version,
-      model_extractor = config$get("extractor"), model_cleaning = config$get("text_cleaning"),
+      model_extractor = config$extractor, model_cleaning = config$text_cleaning,
       model_temperature = classifier$`_temperature`
     ))
   }
