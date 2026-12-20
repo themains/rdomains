@@ -8,3 +8,10 @@ test_that("a rule for paths starting with // does not block the whole site", {
   expect_false(robots_path_allowed(parsed$rules, "/admin/"))
   expect_false(robots_path_allowed(parsed$rules, "//cdn.example.com/x"))
 })
+
+test_that("a path starting with // is judged normally when no rule was dropped", {
+  # geny.com redirects its homepage to https://www.geny.com:443//
+  parsed <- parse_robots("User-agent: *\nDisallow: /api/")
+  expect_true(robots_path_allowed(parsed$rules, "//"))
+  expect_false(robots_path_allowed(parsed$rules, "/api/x"))
+})

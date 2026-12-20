@@ -37,11 +37,14 @@ parse_robots <- function(txt, agent = "rdomains") {
   }
   # spiderbar 0.2.5 (unmaintained since 2023) reads a rule whose path starts with "//"
   # as matching every path, so `Disallow: //applystart` blocked all of indeed.com. Such
-  # a rule can only match a request path that itself starts with "//", which
-  # robots_path_allowed() refuses outright, so dropping those rules is exact for every
-  # path it allows. Measured on the robots.txt of 1,194 domains in piedomains' UT1
-  # evaluation set: 3 homepages were wrongly blocked, all by this rule, against protego.
-  txt <- gsub("(?im)^[ \t]*(dis)?allow[ \t]*:[ \t]*//[^\n]*$", "", txt, perl = TRUE)
+  # a rule can only match a request path that itself starts with "//", and
+  # robots_path_allowed() refuses such a path when rules were dropped, so dropping them
+  # is exact for every path it allows. Measured on the robots.txt of 1,194 domains in
+  # piedomains' UT1 evaluation set: 3 homepages were wrongly blocked, all by this rule,
+  # against protego.
+  rule <- "(?im)^[ \t]*(dis)?allow[ \t]*:[ \t]*//[^\n]*$"
+  dropped <- grepl(rule, txt, perl = TRUE)
+  txt <- gsub(rule, "", txt, perl = TRUE)
   parsed <- tryCatch(spiderbar::robxp(txt), error = function(e) NULL)
   if (is.null(parsed)) {
     # An unparseable body is not permission.
@@ -56,6 +59,7 @@ parse_robots <- function(txt, agent = "rdomains") {
     chosen <- if (length(mine) && mine[1] >= 0) mine[1] else if (length(star)) star[1] else -1
     if (!is.na(chosen) && chosen >= 0) delay <- as.numeric(chosen)
   }
+  attr(parsed, "dropped_double_slash") <- dropped
   list(rules = parsed, crawl_delay = delay)
 }
 
@@ -76,8 +80,8 @@ robots_path_allowed <- function(rules, path, agent = "rdomains") {
     return(FALSE)
   }
   # parse_robots() dropped the rules that could match such a path; refuse it rather
-  # than allow it by default. A homepage or its redirects never start with "//".
-  if (startsWith(path, "//")) {
+  # than allow it by default. Sites do redirect a homepage to one (geny.com to "//").
+  if (startsWith(path, "//") && isTRUE(attr(rules, "dropped_double_slash"))) {
     return(FALSE)
   }
   isTRUE(tryCatch(spiderbar::can_fetch(rules, path, agent), error = function(e) FALSE))

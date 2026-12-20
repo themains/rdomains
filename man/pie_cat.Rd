@@ -36,7 +36,7 @@ or before this date (\code{"YYYYMMDD"}) instead of live.}
 directory under \code{\link[=tempdir]{tempdir()}}.}
 
 \item{...}{With \code{domains}, piedomains settings for this call only, by name, for
-example \code{archive_fallback = FALSE} or \code{crawl_delay = 2}; see piedomains'
+example an archive fallback switched off or a two-second crawl delay; see piedomains'
 \code{config.py} for all of them. Each is restored afterwards. Not allowed with \code{pages}.}
 }
 \value{

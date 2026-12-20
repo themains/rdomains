@@ -419,8 +419,8 @@ fetch_one <- function(domain, input, delay, timeout, max_bytes, obey_robots,
   # HTTP code. That exact mistake is why fetch_report() miscounted; it is worth naming.
   http_code <- as.integer(resp_status(resp))
   ctype <- tryCatch(resp_content_type(resp), error = function(e) NA_character_)
-  body <- tryCatch(resp_body_string(resp), error = function(e) "")
-  bytes <- nchar(body, type = "bytes")
+  raw <- tryCatch(httr2::resp_body_raw(resp), error = function(e) raw())
+  bytes <- length(raw)
 
   if (bytes > max_bytes) {
     return(blank("content_too_large", "fetch",
@@ -435,6 +435,7 @@ fetch_one <- function(domain, input, delay, timeout, max_bytes, obey_robots,
     ))
   }
 
+  body <- decode_html(raw, httr2::resp_header(resp, "content-type") %||% NA_character_)
   final <- tryCatch(resp_url(resp), error = function(e) url)
   row <- acquired_row(domain, input, started, body, http_code, final,
     robots_allowed = fetched$robots_allowed

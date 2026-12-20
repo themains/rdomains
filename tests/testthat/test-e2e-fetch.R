@@ -90,7 +90,7 @@ fetch <- function(srv, path, ...) {
 test_that("a real page is fetched, extracted and classified as content", {
   srv <- local_server()
   res <- fetch(srv, "/page")
-  expect_equal(res$status, "ok")
+  expect_equal(res$status, "ok", info = res$error_code)
   expect_equal(res$http_status, 200L)
   expect_equal(res$title, "Real Page")
   expect_equal(res$page_state, "content")
@@ -113,7 +113,7 @@ test_that("a redirect to a private address is REFUSED", {
 test_that("a legitimate redirect chain is followed to the end", {
   srv <- local_server()
   res <- fetch(srv, "/hop1")
-  expect_equal(res$status, "ok")
+  expect_equal(res$status, "ok", info = res$error_code)
   expect_match(res$final_url, "/page", fixed = TRUE)
   expect_equal(res$title, "Real Page")
 })
@@ -224,7 +224,7 @@ test_that("a blocked page is recovered from the archive, with its vintage visibl
     "no recent archive capture available right now"
   )
 
-  expect_equal(res$status, "ok")
+  expect_equal(res$status, "ok", info = res$error_code)
   expect_equal(res$source, "archive")
   # The vintage is never hidden: a recovered row says when the capture is from.
   expect_true(nzchar(res$snapshot_timestamp))
@@ -266,7 +266,7 @@ test_that("archive_date fetches a domain as it was, not as it is", {
     "archive.org CDX did not answer (it rate-limits)"
   )
 
-  expect_equal(res$status, "ok")
+  expect_equal(res$status, "ok", info = res$error_code)
   # The realized capture, not the date asked for -- they are rarely identical.
   expect_match(res$snapshot_timestamp, "^2020")
   expect_gt(res$n_tokens, 30)

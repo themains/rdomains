@@ -55,22 +55,43 @@ Offline operation also requires saved HTML: collecting a live page needs a netwo
 
 ```r
 library(rdomains)
-pages <- collect_content(c("https://example.com/news", "wikipedia.org"))
-results <- pie_cat(pages = pages)
+results <- pie_cat(c("https://example.com/news", "wikipedia.org"))
 results[c("input_id", "input", "category", "confidence", "status", "error_code")]
 fetch_report(results)
+```
+
+Given domains, `pie_cat()` runs piedomains' own pipeline. It renders each page in
+headless Chromium, so JavaScript-built pages have text. It answers cookie and consent
+pop-ups, obeys robots.txt, and falls back to an archive.org capture when the live
+page is blocked or unusable. Install the browser once in the Python environment:
+
+```r
+system2(reticulate::py_exe(), c("-m", "playwright", "install", "chromium"))
+```
+
+A row recovered from the archive has `evidence_type = "archived_content"` and the
+capture date in `source_last_published`. piedomains settings can be set for one call
+by name, for example `pie_cat(domains, archive_fallback = FALSE, crawl_delay = 2)`;
+`archive_date = "20200101"` classifies each domain as captured on or before that day.
+
+### Without a browser
+
+```r
+pages <- collect_content(c("https://example.com/news", "wikipedia.org"))
+results <- pie_cat(pages = pages)
 saveRDS(results, "classifications.rds")
 ```
 
-Collection preserves URL paths and query strings, follows robots rules, limits
-response size, and returns failures as rows. Static HTML is retained for the Python
-model's extractor. JavaScript-only pages may have insufficient content.
+`collect_content()` fetches static HTML with no browser and no Python. It preserves
+URL paths and query strings, follows robots rules, limits response size, and returns
+failures as rows. JavaScript-only pages may have too little content. It also checks
+every redirect hop against private addresses before following it, which a browser
+cannot do, so it is the safer route for a domain list you did not write.
 
-Archived fallback is off by default. Set `archive_fallback = TRUE` to allow recovery
-from a bot block; successful recovered results identify their archived evidence.
-Use `archive_date = "20200101"` to request the latest capture on or before that day.
-The realized timestamp and collection details are retained in each result's
-`details` entry. An archive outage is different from a missing capture.
+Its archive fallback is off by default. Set `archive_fallback = TRUE` to allow
+recovery from a bot block, or `archive_date` to request a capture by date. The
+realized timestamp and collection details are retained in each result's `details`
+entry. An archive outage is different from a missing capture.
 
 The default model is the pinned 44-label
 [`gojiberries/piedomains-text`](https://huggingface.co/gojiberries/piedomains-text)
