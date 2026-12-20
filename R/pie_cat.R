@@ -10,7 +10,15 @@
 #' The two routes fetch differently. piedomains renders JavaScript and falls back to the
 #' archive by default (captures up to `archive_max_age_days` old, 365 by default), so
 #' it labels pages [collect_content()] reports as blocked or thin; every archived row
-#' says so in `evidence_type` and `source_fetched_at`.
+#' says so in `evidence_type` and `source_last_published`.
+#'
+#' @section Untrusted domain lists:
+#' piedomains refuses a domain that resolves to a private, loopback or link-local
+#' address, and checks every request the page makes. It cannot check a server-side
+#' redirect: Chromium follows those internally, so a redirect to an internal address
+#' still sends one request there, though nothing from it is read. [collect_content()]
+#' re-checks every redirect hop before following it, so for a list you did not write,
+#' fetch with it and classify with `pie_cat(pages = ...)`.
 #'
 #' A current fetch does not guarantee a correct current label. The shipped checkpoint
 #' has known retail/drugs confusion; see its model card. Archive and cached content retain
@@ -45,7 +53,7 @@
 #' @param cache_dir With `domains`, where piedomains caches fetched pages. Defaults to a
 #'   directory under [tempdir()].
 #' @param ... With `domains`, piedomains settings for this call only, by name, for
-#'   example `archive_fallback = FALSE` or `crawl_delay = 2`; see piedomains'
+#'   example an archive fallback switched off or a two-second crawl delay; see piedomains'
 #'   `config.py` for all of them. Each is restored afterwards. Not allowed with `pages`.
 #' @return A tibble following [classification_results]. Source-specific data are
 #'   retained in `details`; all source labels are retained in `labels`.
@@ -68,19 +76,26 @@ pie_cat <- function(domains = NULL, pages = NULL, threshold = 0.10, model = NULL
   if (is.null(pages)) {
     validate_domains(domains)
     if (!is.null(archive_date)) validate_archive_date(archive_date)
-    if (!is.null(cache_dir)) assert_character(cache_dir, len = 1, any.missing = FALSE, min.chars = 1)
+    if (!is.null(cache_dir)) {
+      assert_character(cache_dir, len = 1, any.missing = FALSE, min.chars = 1)
+    }
     rows <- pie_run(domains, threshold, model, archive_date, cache_dir, list(...))
   } else {
     if (!is.null(domains)) cli_abort("Supply either {.arg domains} or {.arg pages}, not both.")
     if (!is.null(archive_date) || !is.null(cache_dir) || ...length()) {
-      cli_abort("{.arg archive_date}, {.arg cache_dir} and settings apply only with {.arg domains}.")
+      cli_abort(
+        "{.arg archive_date}, {.arg cache_dir} and settings apply only with {.arg domains}."
+      )
     }
     if (is.data.frame(pages) && "provider" %in% names(pages)) {
       if (!all(pages$provider == "piedomains")) {
         cli_abort("Only piedomains results can be retried as pages.")
       }
-      if (nrow(pages) && !all(vapply(pages$details, function(d) "html" %in% names(d), logical(1)))) {
-        cli_abort("Results from {.code pie_cat(domains)} have no saved HTML; pass the domains again.")
+      has_html <- vapply(pages$details, function(d) "html" %in% names(d), logical(1))
+      if (nrow(pages) && !all(has_html)) {
+        cli_abort(
+          "Results from {.code pie_cat(domains)} have no saved HTML; pass the domains again."
+        )
       }
       input_id <- pages$input_id
       pages <- if (nrow(pages)) bind_rows(pages$details) else fetch_row("", "", Sys.time())[FALSE, ]
@@ -381,7 +396,9 @@ pie_run <- function(domains, threshold, model, as_of, cache_dir, settings) {
   } else {
     py_rows <- out$results
   }
-  if (length(py_rows) != n) cli_abort("piedomains returned a different number of rows than requested.")
+  if (length(py_rows) != n) {
+    cli_abort("piedomains returned a different number of rows than requested.")
+  }
   scored <- pie_tidy(py_rows, threshold, metadata)
   field <- function(name, missing) {
     vapply(py_rows, function(row) {
@@ -390,16 +407,17 @@ pie_run <- function(domains, threshold, model, as_of, cache_dir, settings) {
     }, missing)
   }
   collected <- field("date_time_collected", NA_character_)
+  source <- field("source", NA_character_)
+  snapshot <- field("snapshot_timestamp", NA_character_)
   rows <- tibble(
     input_id = seq_len(n), input = domains, domain_name = clean_domains(domains),
     status = ifelse(is.na(scored$category), "failed", "ok"),
     stage = scored$stage, error_code = scored$error_code,
     retryable = !is.na(scored$error_code) & field("retryable", FALSE),
     http_status = NA_integer_,
-    source = field("source", NA_character_),
-    snapshot_timestamp = field("snapshot_timestamp", NA_character_),
+    source = source, snapshot_timestamp = snapshot,
     source_last_published = ifelse(
-      source == "archive", vapply(snapshot_timestamp, archive_date, character(1)), NA_character_
+      source %in% "archive", vapply(snapshot, archive_date, character(1)), NA_character_
     ),
     fetched_at = as.POSIXct(substr(collected, 1, 19), format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"),
     pie_category = scored$category, pie_confidence = scored$confidence,

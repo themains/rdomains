@@ -117,6 +117,16 @@ check_url <- function(url, resolver = nslookup, allow_hosts = character()) {
   NULL
 }
 
+#' curl's messages for TLS failures that recur on every attempt
+#' @keywords internal
+#' @noRd
+RD_TLS_PERMANENT <- paste(
+  "ssl certificate problem", "no alternative certificate subject name",
+  "certificate verify failed", "alert protocol version", "unsupported protocol",
+  "no shared cipher", "no protocols available",
+  sep = "|"
+)
+
 #' Map a caught condition to a stable error code
 #'
 #' Matches on condition class first, because R's classes carry better information than
@@ -143,8 +153,11 @@ classify_condition <- function(cnd) {
     if (grepl("could not resolve|name or service|nodename", msg)) {
       return("dns_error")
     }
-    if (grepl("ssl|certificate|tls", msg)) {
-      return("connection_error")
+    # A certificate the site set up wrong, or no protocol or cipher in common, fails the
+    # same way every time: tls_error, not retried. Other SSL failures (a reset mid-
+    # handshake) can be transient and stay connection_error. Same split as piedomains.
+    if (grepl(RD_TLS_PERMANENT, msg)) {
+      return("tls_error")
     }
     return("connection_error")
   }
@@ -478,7 +491,10 @@ acquired_row <- function(domain, input, started, html, http_status, final_url,
                          robots_allowed = NA, from_cache = FALSE,
                          source = "live", snapshot_timestamp = NA_character_) {
   parsed <- html_text_content(html)
-  signals <- page_signals(html, text = parsed$text, domain = domain, status = http_status)
+  head <- paste(stats::na.omit(c(parsed$title, parsed$description)), collapse = " ")
+  signals <- page_signals(html,
+    text = parsed$text, domain = domain, status = http_status, head = head
+  )
   code <- if (http_status %in% c(404L, 410L)) {
     "http_not_found"
   } else if (http_status >= 300L && http_status < 400L) {

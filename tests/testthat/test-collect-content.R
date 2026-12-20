@@ -223,3 +223,25 @@ test_that("product-token matching is case-insensitive", {
   p <- parse_robots(txt, "rdomains")
   expect_false(robots_path_allowed(p$rules, "/nope"))
 })
+
+test_that("a refused certificate is tls_error, and other SSL failures stay retryable", {
+  failure <- function(msg) {
+    structure(class = c("httr2_failure", "error", "condition"), list(message = msg))
+  }
+  # Messages as curl gives them for expired, wrong-host, self-signed and
+  # untrusted-root certificates (badssl.com, 2026-12-19).
+  for (msg in c(
+    "SSL certificate problem: certificate has expired",
+    "SSL: no alternative certificate subject name matches target hostname 'wrong.host.badssl.com'",
+    "SSL certificate problem: self signed certificate",
+    "SSL certificate problem: self signed certificate in certificate chain",
+    "error:0A00042E:SSL routines::tlsv1 alert protocol version"
+  )) {
+    expect_equal(classify_condition(failure(msg)), "tls_error", info = msg)
+  }
+  expect_equal(
+    classify_condition(failure("OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection")),
+    "connection_error"
+  )
+  expect_false(is_retryable("tls_error"))
+})

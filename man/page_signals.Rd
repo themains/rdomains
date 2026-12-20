@@ -4,7 +4,7 @@
 \alias{page_signals}
 \title{What kind of page is this?}
 \usage{
-page_signals(html, text = NULL, domain = "", status = NULL)
+page_signals(html, text = NULL, domain = "", status = NULL, head = "")
 }
 \arguments{
 \item{html}{Raw response body.}
@@ -15,6 +15,9 @@ page_signals(html, text = NULL, domain = "", status = NULL)
 name.}
 
 \item{status}{HTTP status code, if known.}
+
+\item{head}{The page's title and description, counted toward \code{n_tokens} as piedomains
+counts them; the parked and unavailable checks read \code{text} only.}
 }
 \value{
 A one-row tibble: \code{page_state} (one of \code{"content"}, \code{"blocked"}, \code{"parked"},
