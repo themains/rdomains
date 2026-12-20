@@ -42,7 +42,7 @@ install `reticulate` and declare the Python requirements before initializing Pyt
 
 ```r
 install.packages("reticulate")
-reticulate::py_require("piedomains==0.18.0", python_version = ">=3.12")
+reticulate::py_require("piedomains==0.18.0", python_version = ">=3.13")
 ```
 
 Reticulate can create the environment. To use an existing environment instead, set
@@ -198,7 +198,7 @@ devtools::check()
 Paid API tests require `RDOMAINS_LIVE_API_TESTS=true` and credentials.
 `RDOMAINS_TEST_PYTHON` selects an installed piedomains environment for bridge tests.
 `RDOMAINS_REAL_MODEL_TESTS=true` enables the pinned-weight parity test. CI tests
-R 4.5 with Python 3.12, verifies real-model parity, and repeats it offline.
+R 4.5 with Python 3.13, verifies real-model parity, and repeats it offline.
 Documentation is generated from R source; pkgdown uses this README as its homepage.
 
 ## License

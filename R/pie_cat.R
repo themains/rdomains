@@ -28,7 +28,7 @@
 #'
 #' @section Setup:
 #' Install `reticulate` and declare Python requirements before initializing Python:
-#' `reticulate::py_require("piedomains==0.18.0", python_version = ">=3.12")`.
+#' `reticulate::py_require("piedomains==0.18.0", python_version = ">=3.13")`.
 #' Set `RETICULATE_PYTHON` to select an existing Python environment. The `domains` route
 #' also needs piedomains' browser, installed once per Playwright version with
 #' `python -m playwright install chromium` in that environment; without it rows fail with

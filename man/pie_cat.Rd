@@ -76,7 +76,7 @@ the terminal classification \code{status}, \code{stage}, \code{error_code} and \
 \section{Setup}{
 
 Install \code{reticulate} and declare Python requirements before initializing Python:
-\code{reticulate::py_require("piedomains==0.18.0", python_version = ">=3.12")}.
+\code{reticulate::py_require("piedomains==0.18.0", python_version = ">=3.13")}.
 Set \code{RETICULATE_PYTHON} to select an existing Python environment. The \code{domains} route
 also needs piedomains' browser, installed once per Playwright version with
 \verb{python -m playwright install chromium} in that environment; without it rows fail with
