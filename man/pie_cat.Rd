@@ -2,12 +2,21 @@
 % Please edit documentation in R/pie_cat.R
 \name{pie_cat}
 \alias{pie_cat}
-\title{Classify fetched HTML with piedomains}
+\title{Classify domains with piedomains}
 \usage{
-pie_cat(domains = NULL, pages = NULL, threshold = 0.1, model = NULL, ...)
+pie_cat(
+  domains = NULL,
+  pages = NULL,
+  threshold = 0.1,
+  model = NULL,
+  archive_date = NULL,
+  cache_dir = NULL,
+  ...
+)
 }
 \arguments{
-\item{domains}{Character vector of domains or URLs. Supply either \code{domains} or \code{pages}.}
+\item{domains}{Character vector of domains or URLs, fetched and classified by
+piedomains. Supply either \code{domains} or \code{pages}.}
 
 \item{pages}{Data frame from \code{\link[=collect_content]{collect_content()}}, including its retained \code{html} column, or
 previous piedomains results.
@@ -20,29 +29,59 @@ value from the full model distribution, always retaining the predicted category.
 \item{model}{Optional Hugging Face model ID or local checkpoint directory. Overrides
 \code{PIEDOMAINS_TEXT_MODEL} for this call. The pinned default model is reused within a session.}
 
-\item{...}{Passed to \code{\link[=collect_content]{collect_content()}} when \code{pages} is absent.}
+\item{archive_date}{With \code{domains}, classify each domain as archive.org captured it on
+or before this date (\code{"YYYYMMDD"}) instead of live.}
+
+\item{cache_dir}{With \code{domains}, where piedomains caches fetched pages. Defaults to a
+directory under \code{\link[=tempdir]{tempdir()}}.}
+
+\item{...}{With \code{domains}, piedomains settings for this call only, by name, for
+example an archive fallback switched off or a two-second crawl delay; see piedomains'
+\code{config.py} for all of them. Pages that robots.txt forbids are not read unless
+\code{obey_robots = FALSE}. Each is restored afterwards. Not allowed with \code{pages}.}
 }
 \value{
 A tibble following \link{classification_results}. Source-specific data are
 retained in \code{details}; all source labels are retained in \code{labels}.
 }
 \description{
-Fetches pages with \code{\link[=collect_content]{collect_content()}} and passes their original HTML to piedomains
-for extraction, tokenization, calibration and classification. The Python package must
-be version 0.15.0 or newer. This uses its text classifier, not its image or fusion models.
+Given \code{domains}, runs piedomains' own pipeline: it fetches each homepage in headless
+Chromium, answers cookie and consent pop-ups, obeys robots.txt, falls back to an
+archive.org capture when the live page is blocked or unusable, and classifies the
+page's title, description and text. Given \code{pages} from \code{\link[=collect_content]{collect_content()}}, it
+classifies their saved HTML instead, so no browser is needed. The Python package must
+be version 0.18.1 or newer. This uses its text classifier, not its image or fusion models.
 }
 \details{
+The two routes fetch differently. piedomains renders JavaScript and falls back to the
+archive by default (captures up to \code{archive_max_age_days} old, 365 by default), so
+it labels pages \code{\link[=collect_content]{collect_content()}} reports as blocked or thin; every archived row
+says so in \code{evidence_type} and \code{source_last_published}.
+}
+\section{Untrusted domain lists}{
+
+piedomains refuses a domain that resolves to a private, loopback or link-local
+address, and checks every request the page makes. It cannot check a server-side
+redirect: Chromium follows those internally, so a redirect to an internal address
+still sends one request there, though nothing from it is read. \code{\link[=collect_content]{collect_content()}}
+re-checks every redirect hop before following it, so for a list you did not write,
+fetch with it and classify with \code{pie_cat(pages = ...)}.
+
 A current fetch does not guarantee a correct current label. The shipped checkpoint
 has known retail/drugs confusion; see its model card. Archive and cached content retain
 their collection dates. \code{details} preserves the page and its \verb{fetch_*} collection outcomes
 separately from
 the terminal classification \code{status}, \code{stage}, \code{error_code} and \code{retryable} columns.
 }
+
 \section{Setup}{
 
 Install \code{reticulate} and declare Python requirements before initializing Python:
-\code{reticulate::py_require("piedomains==0.15.0", python_version = ">=3.12")}.
-Set \code{RETICULATE_PYTHON} to select an existing Python environment.
+\code{reticulate::py_require("piedomains==0.18.1", python_version = ">=3.13")}.
+Set \code{RETICULATE_PYTHON} to select an existing Python environment. The \code{domains} route
+also needs piedomains' browser, installed once per Playwright version with
+\verb{python -m playwright install chromium} in that environment; without it rows fail with
+\code{browser_missing}.
 Model weights download from Hugging Face on first use. The Python package pins its
 default checkpoint; \code{PIEDOMAINS_TEXT_MODEL} can select another checkpoint or local path.
 Results report the resolved model, revision when available, Python package version,
@@ -51,6 +90,10 @@ extractor, cleaning mode and calibration temperature.
 
 \examples{
 \dontrun{
+pie_cat(c("cnn.com", "wikipedia.org"))
+pie_cat(c("cnn.com"), archive_fallback = FALSE)
+
+# Without a browser: classify pages fetched by rdomains itself
 pages <- collect_content(c("cnn.com", "wikipedia.org"))
 pie_cat(pages = pages)
 }

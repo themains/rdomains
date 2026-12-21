@@ -89,7 +89,7 @@ test_that("model overrides are scoped and unused collection arguments are reject
   pie_cat(character(), model = "override")
   expect_equal(Sys.getenv("PIEDOMAINS_TEXT_MODEL"), "original")
   pages <- collect_content(character())
-  expect_error(pie_cat(pages = pages, timeout = 1), class = "rlib_error_dots_nonempty")
+  expect_error(pie_cat(pages = pages, timeout = 1), "apply only with")
   expect_error(pie_cat("example.com", pages = pages), "Supply either")
 })
 
@@ -97,7 +97,7 @@ test_that("inference-only retries preserve caller-restored batch identifiers", {
   local_mocked_bindings(guarded_get = function(...) {
     list(response = NULL, error_code = "dns_error", stage = "fetch", robots_allowed = NA)
   })
-  result <- pie_cat(c("one.example", "two.example"))
+  result <- pie_cat(pages = collect_content(c("one.example", "two.example")))
   result$input_id <- c(42L, 99L)
   retried <- pie_cat(pages = result)
   expect_identical(retried$input_id, result$input_id)

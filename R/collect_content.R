@@ -117,6 +117,16 @@ check_url <- function(url, resolver = nslookup, allow_hosts = character()) {
   NULL
 }
 
+#' curl's messages for TLS failures that recur on every attempt
+#' @keywords internal
+#' @noRd
+RD_TLS_PERMANENT <- paste(
+  "ssl certificate problem", "no alternative certificate subject name",
+  "certificate verify failed", "alert protocol version", "unsupported protocol",
+  "no shared cipher", "no protocols available",
+  sep = "|"
+)
+
 #' Map a caught condition to a stable error code
 #'
 #' Matches on condition class first, because R's classes carry better information than
@@ -143,8 +153,11 @@ classify_condition <- function(cnd) {
     if (grepl("could not resolve|name or service|nodename", msg)) {
       return("dns_error")
     }
-    if (grepl("ssl|certificate|tls", msg)) {
-      return("connection_error")
+    # A certificate the site set up wrong, or no protocol or cipher in common, fails the
+    # same way every time: tls_error, not retried. Other SSL failures (a reset mid-
+    # handshake) can be transient and stay connection_error. Same split as piedomains.
+    if (grepl(RD_TLS_PERMANENT, msg)) {
+      return("tls_error")
     }
     return("connection_error")
   }
@@ -406,8 +419,8 @@ fetch_one <- function(domain, input, delay, timeout, max_bytes, obey_robots,
   # HTTP code. That exact mistake is why fetch_report() miscounted; it is worth naming.
   http_code <- as.integer(resp_status(resp))
   ctype <- tryCatch(resp_content_type(resp), error = function(e) NA_character_)
-  body <- tryCatch(resp_body_string(resp), error = function(e) "")
-  bytes <- nchar(body, type = "bytes")
+  raw <- tryCatch(httr2::resp_body_raw(resp), error = function(e) raw())
+  bytes <- length(raw)
 
   if (bytes > max_bytes) {
     return(blank("content_too_large", "fetch",
@@ -422,6 +435,7 @@ fetch_one <- function(domain, input, delay, timeout, max_bytes, obey_robots,
     ))
   }
 
+  body <- decode_html(raw, httr2::resp_header(resp, "content-type") %||% NA_character_)
   final <- tryCatch(resp_url(resp), error = function(e) url)
   row <- acquired_row(domain, input, started, body, http_code, final,
     robots_allowed = fetched$robots_allowed
@@ -478,7 +492,10 @@ acquired_row <- function(domain, input, started, html, http_status, final_url,
                          robots_allowed = NA, from_cache = FALSE,
                          source = "live", snapshot_timestamp = NA_character_) {
   parsed <- html_text_content(html)
-  signals <- page_signals(html, text = parsed$text, domain = domain, status = http_status)
+  head <- paste(stats::na.omit(c(parsed$title, parsed$description)), collapse = " ")
+  signals <- page_signals(html,
+    text = parsed$text, domain = domain, status = http_status, head = head
+  )
   code <- if (http_status %in% c(404L, 410L)) {
     "http_not_found"
   } else if (http_status >= 300L && http_status < 400L) {
@@ -489,7 +506,7 @@ acquired_row <- function(domain, input, started, html, http_status, final_url,
     "http_unavailable"
   } else if (http_status < 200L || http_status >= 400L) {
     "http_error"
-  } else if (!nzchar(parsed$text)) {
+  } else if (!nzchar(parsed$text) && signals$thin) {
     "empty_text"
   } else if (signals$page_state == "thin") {
     "thin_content"

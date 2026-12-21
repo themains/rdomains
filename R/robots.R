@@ -35,6 +35,16 @@ parse_robots <- function(txt, agent = "rdomains") {
   if (!nzchar(str_trim(txt))) {
     return(list(rules = NULL, crawl_delay = NA_real_))
   }
+  # spiderbar 0.2.5 (unmaintained since 2023) reads a rule whose path starts with "//"
+  # as matching every path, so `Disallow: //applystart` blocked all of indeed.com. Such
+  # a rule can only match a request path that itself starts with "//", and
+  # robots_path_allowed() refuses such a path when rules were dropped, so dropping them
+  # is exact for every path it allows. Measured on the robots.txt of 1,194 domains in
+  # piedomains' UT1 evaluation set: 3 homepages were wrongly blocked, all by this rule,
+  # against protego.
+  rule <- "(?im)^[ \t]*(dis)?allow[ \t]*:[ \t]*//[^\n]*$"
+  dropped <- grepl(rule, txt, perl = TRUE)
+  txt <- gsub(rule, "", txt, perl = TRUE)
   parsed <- tryCatch(spiderbar::robxp(txt), error = function(e) NULL)
   if (is.null(parsed)) {
     # An unparseable body is not permission.
@@ -49,6 +59,7 @@ parse_robots <- function(txt, agent = "rdomains") {
     chosen <- if (length(mine) && mine[1] >= 0) mine[1] else if (length(star)) star[1] else -1
     if (!is.na(chosen) && chosen >= 0) delay <- as.numeric(chosen)
   }
+  attr(parsed, "dropped_double_slash") <- dropped
   list(rules = parsed, crawl_delay = delay)
 }
 
@@ -66,6 +77,11 @@ robots_path_allowed <- function(rules, path, agent = "rdomains") {
     return(TRUE)
   }
   if (isFALSE(rules)) {
+    return(FALSE)
+  }
+  # parse_robots() dropped the rules that could match such a path; refuse it rather
+  # than allow it by default. Sites do redirect a homepage to one (geny.com to "//").
+  if (startsWith(path, "//") && isTRUE(attr(rules, "dropped_double_slash"))) {
     return(FALSE)
   }
   isTRUE(tryCatch(spiderbar::can_fetch(rules, path, agent), error = function(e) FALSE))
@@ -103,7 +119,14 @@ robots_for_origin <- function(scheme_host, agent = "rdomains", timeout = 10,
         RD_ROBOTS_MAX_BYTES, user_agent, allow_hosts
       )
       resp <- fetched$response
-      if (is.null(resp)) {
+      if (is.null(resp) && identical(fetched$stage, "fetch") &&
+            fetched$error_code %in% c("dns_error", "tls_error", "connection_error", "timeout")) {
+        # The host never answered. Fail open, as piedomains does, so the page fetch
+        # reports the real reason: failing closed would call a domain that does not
+        # resolve, or serves a bad certificate, a robots failure. A host that answered
+        # badly (5xx, an oversized or unreadable file) still fails closed below.
+        list(rules = NULL, crawl_delay = NA_real_, status = NA_integer_)
+      } else if (is.null(resp)) {
         list(
           rules = FALSE, crawl_delay = NA_real_, status = NA_integer_,
           error_code = "robots_unavailable"
@@ -139,7 +162,9 @@ robots_for_origin <- function(scheme_host, agent = "rdomains", timeout = 10,
     }
   )
 
-  result$ttl <- if (is.null(result$error_code)) ttl else min(ttl, 60)
+  # Only an answer is kept for the full time; a host that did not answer is asked again.
+  answered <- is.null(result$error_code) && !is.na(result$status)
+  result$ttl <- if (answered) ttl else min(ttl, 60)
   result$fetched_at <- Sys.time()
   .rdomains_env[[key]] <- result
   result

@@ -156,3 +156,31 @@ test_that("an actual registrar landing page is still parked", {
   s2 <- page_signals("<html><body>Offered by www.hugedomains.com</body></html>")
   expect_true(s2$parked)
 })
+
+test_that("title and description words count toward the thin-page floor", {
+  # piedomains reads the title and description ahead of the body, and its floor counts
+  # them; a 26-word page with a 6-word title is 32 words to the model.
+  body <- paste(sprintf("word%d", 0:25), collapse = " ")
+  html <- paste0(
+    "<html><head><title>Harbor ferry schedules and ticket prices</title></head>",
+    "<body><p>", body, "</p></body></html>"
+  )
+  row <- acquired_row("x.example", "x.example", Sys.time(), html, 200L, "https://x.example/")
+  expect_equal(row$status, "ok")
+  expect_equal(row$n_tokens, 32L)
+  short <- sub(body, paste(sprintf("word%d", 0:19), collapse = " "), html, fixed = TRUE)
+  row <- acquired_row("x.example", "x.example", Sys.time(), short, 200L, "https://x.example/")
+  expect_equal(row$error_code, "thin_content")
+})
+
+test_that("a page with an empty body passes the floor on its title and description", {
+  html <- paste0(
+    "<html><head><title>Harbor ferry</title><meta name='description' content='",
+    paste(sprintf("word%d", 1:30), collapse = " "), "'></head><body></body></html>"
+  )
+  row <- acquired_row("x.example", "x.example", Sys.time(), html, 200L, "https://x.example/")
+  expect_equal(row$status, "ok")
+  bare <- "<html><head><title>Harbor ferry</title></head><body></body></html>"
+  row <- acquired_row("x.example", "x.example", Sys.time(), bare, 200L, "https://x.example/")
+  expect_equal(row$error_code, "empty_text")
+})

@@ -46,14 +46,26 @@ test_that("archive outages retain a transient reason", {
   expect_identical(result$http_status, 503L)
 })
 
-test_that("robots transport failures are distinct from disallow", {
+test_that("a host that never answers is reported by its own failure, not as robots", {
   local_mocked_bindings(
     check_url = function(...) NULL,
     req_perform = function(...) stop("operation timed out")
   )
   result <- collect_content("https://robots-timeout.example/a", cache_dir = withr::local_tempdir())
-  expect_identical(result$error_code, "robots_unavailable")
+  expect_identical(result$error_code, "timeout")
   expect_true(result$retryable)
+})
+
+test_that("a robots.txt that answers with a server error still fails closed", {
+  local_mocked_bindings(check_url = function(...) NULL, req_perform = function(req, ...) {
+    if (grepl("robots.txt", req$url, fixed = TRUE)) {
+      httr2::response(status_code = 503L, body = charToRaw("down"))
+    } else {
+      httr2::response(status_code = 200L, body = charToRaw("<html><body>page</body></html>"))
+    }
+  })
+  result <- collect_content("https://robots-503.example/a", cache_dir = withr::local_tempdir())
+  expect_identical(result$error_code, "robots_unavailable")
 })
 
 test_that("not found pages are not marked transient", {

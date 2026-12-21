@@ -251,6 +251,8 @@ word_count <- function(x) {
 #' @param domain The domain requested, used to spot a page whose only content is its own
 #'   name.
 #' @param status HTTP status code, if known.
+#' @param head The page's title and description, counted toward `n_tokens` as piedomains
+#'   counts them; the parked and unavailable checks read `text` only.
 #'
 #' @return A one-row tibble: `page_state` (one of `"content"`, `"blocked"`, `"parked"`,
 #'   `"unavailable"`, `"thin"`), `blocked`, `block_vendor`, `block_reason`, `parked`,
@@ -271,7 +273,7 @@ word_count <- function(x) {
 #'   paste(rep("real discussion content", 200), collapse = " "),
 #'   "<script src='recaptcha/api.js'></script></body></html>"
 #' ))
-page_signals <- function(html, text = NULL, domain = "", status = NULL) {
+page_signals <- function(html, text = NULL, domain = "", status = NULL, head = "") {
   assert_character(html, len = 1, any.missing = FALSE)
   if (!is.null(text)) assert_character(text, len = 1, any.missing = FALSE)
   if (!is.null(domain)) assert_character(domain, len = 1, any.missing = TRUE)
@@ -309,7 +311,8 @@ page_signals <- function(html, text = NULL, domain = "", status = NULL) {
 
   parked <- looks_parked(text)
   unavailable <- !parked && looks_unavailable(text)
-  n_tokens <- word_count(text)
+  # Counted as piedomains counts: the title and description lead the model's text.
+  n_tokens <- word_count(paste(head, text))
   thin <- n_tokens < 30L
 
   state <- if (blocked) {

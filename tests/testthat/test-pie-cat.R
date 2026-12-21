@@ -89,7 +89,7 @@ test_that("Python bridge preserves HTML, duplicate rows, threshold and checkpoin
   withr::defer(.rdomains_env$pie_model <- cached_model)
   reticulate::use_python(python, required = TRUE)
   reticulate::py_run_string(paste(
-    "from piedomains.text import TextClassifier",
+    "from piedomains.classify.text import TextClassifier",
     "from types import SimpleNamespace",
     "_rd_load = TextClassifier.load_models",
     "_rd_score = TextClassifier._predict_text",
@@ -135,7 +135,7 @@ test_that("prediction exceptions are distinct from unavailable backends", {
   expect_equal(out$status, "failed")
 })
 
-test_that("successive model choices reach Python and restore both environments", {
+test_that("successive model choices reach Python and leave its settings as they were", {
   python <- Sys.getenv("RDOMAINS_TEST_PYTHON")
   skip_if(!nzchar(python), "Set RDOMAINS_TEST_PYTHON to exercise installed piedomains")
   skip_if_not_installed("reticulate")
@@ -145,18 +145,18 @@ test_that("successive model choices reach Python and restore both environments",
   withr::defer(.rdomains_env$pie_model <- cached_model)
   withr::local_envvar(c(PIEDOMAINS_TEXT_MODEL = "r-original"))
   reticulate::py_run_string(paste(
-    "import os",
-    "from piedomains.text import TextClassifier, resolve_text_model",
+    "from piedomains.classify.text import TextClassifier, resolve_text_model",
+    "from piedomains.config import configure, get_config",
     "from types import SimpleNamespace",
-    "_rd_previous_env = os.environ.get('PIEDOMAINS_TEXT_MODEL')",
-    "os.environ['PIEDOMAINS_TEXT_MODEL'] = 'python-original'",
+    "_rd_previous_model = get_config().text_model",
+    "configure(text_model='python-original')",
     "_rd_model_load = TextClassifier.load_models",
     "_rd_model_score = TextClassifier._predict_text",
     "_rd_selected_models = []",
     "def _rd_select_model(self, latest=False):",
     "    if self._model is not None and not latest:",
     "        return",
-    "    source = resolve_text_model()",
+    "    source, _ = resolve_text_model()",
     "    _rd_selected_models.append(source)",
     "    if source == 'fixture/failure':",
     "        raise RuntimeError('fixture load failure')",
@@ -171,13 +171,10 @@ test_that("successive model choices reach Python and restore both environments",
   withr::defer(reticulate::py_run_string(paste(
     "TextClassifier.load_models = _rd_model_load",
     "TextClassifier._predict_text = _rd_model_score",
-    "if _rd_previous_env is None:",
-    "    os.environ.pop('PIEDOMAINS_TEXT_MODEL', None)",
-    "else:",
-    "    os.environ['PIEDOMAINS_TEXT_MODEL'] = _rd_previous_env",
+    "configure(text_model=_rd_previous_model)",
     sep = "\n"
   )))
-  Sys.setenv(PIEDOMAINS_TEXT_MODEL = "r-original")
+  python_model <- function() reticulate::py_eval("get_config().text_model")
   page <- pie_page(paste(rep("election journalism government news", 20), collapse = " "))
   for (choice in c("fixture/alpha", "fixture/beta")) {
     result <- pie_cat(pages = page, model = choice)
@@ -185,7 +182,7 @@ test_that("successive model choices reach Python and restore both environments",
     expect_identical(result$model_id, choice)
     expect_identical(result$model_revision, choice)
     expect_identical(Sys.getenv("PIEDOMAINS_TEXT_MODEL"), "r-original")
-    expect_identical(reticulate::py_eval("os.environ['PIEDOMAINS_TEXT_MODEL']"), "python-original")
+    expect_identical(python_model(), "python-original")
   }
   expect_identical(pie_cat(pages = page)$model_id, "r-original")
   expect_warning(
@@ -193,7 +190,96 @@ test_that("successive model choices reach Python and restore both environments",
   )
   expect_identical(failed$error_code, "model_load_error")
   expect_identical(Sys.getenv("PIEDOMAINS_TEXT_MODEL"), "r-original")
-  expect_identical(reticulate::py_eval("os.environ['PIEDOMAINS_TEXT_MODEL']"), "python-original")
+  expect_identical(python_model(), "python-original")
   expect_equal(reticulate::py_eval("_rd_selected_models"),
                c("fixture/alpha", "fixture/beta", "r-original", "fixture/failure"))
+})
+
+test_that("domains go through piedomains' own pipeline, with its outcomes and settings", {
+  python <- Sys.getenv("RDOMAINS_TEST_PYTHON")
+  skip_if(!nzchar(python), "Set RDOMAINS_TEST_PYTHON to exercise installed piedomains")
+  skip_if_not_installed("reticulate")
+  reticulate::use_python(python, required = TRUE)
+  reticulate::py_run_string(paste(
+    "from piedomains.api import DomainClassifier",
+    "from piedomains.config import get_config",
+    "_rd_run = DomainClassifier.classify_by_text",
+    "_rd_seen = []",
+    "def _rd_fake_run(self, domains, archive_date=None, use_cache=True):",
+    "    _rd_seen.append((list(domains), archive_date, get_config().crawl_delay))",
+    "    ok = {'domain': domains[0], 'status': 'ok', 'category': 'news', 'confidence': 0.7,",
+    "          'raw_predictions': {'news': 0.7, 'politics': 0.2, 'sports': 0.1},",
+    "          'source': 'archive', 'snapshot_timestamp': '20261125014202',",
+    "          'date_time_collected': '2026-12-20T07:23:55.1+00:00', 'error_code': None,",
+    "          'stage': 'infer', 'retryable': False}",
+    "    blocked = {'domain': domains[1], 'status': 'failed', 'category': None,",
+    "               'confidence': None, 'raw_predictions': None, 'source': None,",
+    "               'error_code': 'bot_blocked', 'stage': 'fetch', 'retryable': True,",
+    "               'error': 'challenge page', 'date_time_collected': None}",
+    "    return {'results': [ok, blocked], 'report': {}}",
+    "DomainClassifier.classify_by_text = _rd_fake_run",
+    "_rd_delay = get_config().crawl_delay",
+    sep = "\n"
+  ))
+  withr::defer(reticulate::py_run_string("DomainClassifier.classify_by_text = _rd_run"))
+  out <- pie_cat(c("a.example", "b.example"), threshold = 0.15, crawl_delay = 7,
+                 archive_date = "20261201")
+  expect_equal(out$status, c("ok", "failed"))
+  expect_equal(out$category, c("news", NA))
+  expect_equal(out$error_code, c(NA, "bot_blocked"))
+  expect_equal(out$retryable, c(FALSE, TRUE))
+  expect_equal(out$stage, c("infer", "fetch"))
+  expect_equal(sort(out$labels[[1]]$category), c("news", "politics"))
+  expect_equal(out$evidence_type, c("archived_content", "page_content"))
+  expect_equal(out$source_last_published, c("2026-11-25", NA))
+  expect_equal(out$source_fetched_at, c("2026-12-20T07:23:55Z", NA))
+  seen <- reticulate::py_eval("_rd_seen")[[1]]
+  expect_equal(seen[[1]], c("a.example", "b.example"))
+  expect_equal(seen[[2]], "20261201")
+  expect_equal(seen[[3]], 7)
+  expect_equal(reticulate::py_eval("get_config().crawl_delay"), reticulate::py_eval("_rd_delay"))
+  expect_error(pie_cat("a.example", crawl_dely = 2), "Not a piedomains setting")
+  expect_error(pie_cat(pages = out), "no saved HTML")
+})
+
+test_that("named domains, one-call settings and refused arguments reach Python intact", {
+  python <- Sys.getenv("RDOMAINS_TEST_PYTHON")
+  skip_if(!nzchar(python), "Set RDOMAINS_TEST_PYTHON to exercise installed piedomains")
+  skip_if_not_installed("reticulate")
+  reticulate::use_python(python, required = TRUE)
+  reticulate::py_run_string(paste(
+    "from piedomains.api import DomainClassifier",
+    "from piedomains.config import configure, get_config",
+    "_rd_real = DomainClassifier.classify_by_text",
+    "_rd_got = []",
+    "def _rd_raise(self, domains, archive_date=None, use_cache=True):",
+    "    _rd_got.append((list(domains), get_config().obey_robots))",
+    "    raise RuntimeError('stop here')",
+    "DomainClassifier.classify_by_text = _rd_raise",
+    "_rd_blocked = list(get_config().block_resources)",
+    "configure(block_resources=['font'])",
+    sep = "\n"
+  ))
+  withr::defer(reticulate::py_run_string(paste(
+    "DomainClassifier.classify_by_text = _rd_real",
+    "configure(block_resources=_rd_blocked)",
+    sep = "\n"
+  )))
+  # A one-element Python list must come back as a list, or nothing is restored and
+  # robots.txt stays switched off for later calls.
+  expect_warning(
+    out <- pie_cat(c(news = "a.example", tech = "b.example"),
+                   obey_robots = FALSE, block_resources = c("media", "font")),
+    "stop here"
+  )
+  expect_equal(out$input, c("a.example", "b.example"))
+  expect_equal(reticulate::py_eval("_rd_got[0][0]"), c("a.example", "b.example"))
+  expect_false(reticulate::py_eval("_rd_got[0][1]"))
+  expect_true(reticulate::py_eval("get_config().obey_robots"))
+  expect_true(reticulate::py_eval("get_config().block_resources == ['font']"))
+
+  expect_error(pie_cat("a.example", text_model = "some/model"), "Use .*model")
+  expect_error(pie_cat("a.example", archive_date = "19990101"), "20000101")
+  expect_error(pie_cat("a.example", archive_date = "29990101"), "today")
+  expect_equal(reticulate::py_eval("len(_rd_got)"), 1L)
 })

@@ -1,3 +1,46 @@
+# rdomains 0.8.0
+
+## `pie_cat()`
+
+- `pie_cat()` requires Python piedomains 0.18.1 or newer. 0.17.0 moved the text model
+  to `piedomains.classify.text` and made settings attributes, so rdomains 0.7.0 failed
+  on any current install. Since 0.18.0 the model reads the page's title and meta
+  description ahead of its body text, which on piedomains' UT1 evaluation raised
+  correct labels from 878 to 942 of 1,558; labels from `pie_cat()` change accordingly.
+- A `model` choice now reaches piedomains through its `configure()` and is undone
+  afterwards; piedomains reads `PIEDOMAINS_TEXT_MODEL` only once per session, so setting
+  that variable from R after the first call had no effect.
+- `pie_cat(domains)` now runs piedomains' own pipeline: pages render in headless
+  Chromium, consent pop-ups are answered, and a blocked or unusable page falls back to
+  an archive.org capture. Archived rows say so in `evidence_type` and give the capture
+  date in `source_last_published`. New arguments `archive_date` and `cache_dir`, and
+  any piedomains setting by name for one call (`crawl_delay = 2`); a misspelled
+  setting is an error, and the text model is chosen with `model`. Results from this route carry no HTML, so they cannot be passed
+  back as `pages`. `pie_cat(pages = collect_content(...))` keeps the browser-free
+  route, and is the safer one for untrusted lists, since it checks every redirect.
+- A page that robots.txt forbids is not read, on either route, including when the page
+  or its robots.txt redirects; the row says `robots_blocked`. To change that for one
+  call, use `pie_cat(domains, obey_robots = FALSE)`.
+- Every piedomains outcome code is an rdomains code; the contract is
+  `inst/contracts/piedomains-0.18.1.json`.
+
+## `collect_content()`
+
+- Pages whose header names no charset are decoded by the charset their `<meta>` tag
+  declares, as browsers do. Before, an EUC-JP or Shift_JIS page decoded to `NA` and
+  stopped the whole batch.
+- robots.txt: a rule whose path starts with `//` no longer blocks the whole site.
+  spiderbar reads such a rule as matching every path; on the robots.txt files of 1,194
+  domains, that wrongly blocked 3 homepages (indeed.com among them). Verdicts on all
+  1,194 now match Python's protego.
+- A host that never answers its robots.txt request is reported by the real failure
+  (`dns_error`, `tls_error`, `timeout`) instead of `robots_unavailable`. A robots.txt
+  that answers with a server error still blocks the fetch.
+- A refused certificate or a protocol mismatch is `tls_error` and is not retried;
+  other SSL failures stay `connection_error`.
+- The page title and description count toward the 30-word floor for thin pages, as in
+  piedomains.
+
 # rdomains 0.7.0
 
 ## LLM classification on ellmer

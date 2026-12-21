@@ -10,7 +10,7 @@ test_that("R and Python agree on the pinned checkpoint and repeated inputs", {
     parsed = html_text_content(fixture$html), signals = page_signals(fixture$html)
   )
   actual <- pie_cat(pages = pages)
-  text <- reticulate::import("piedomains.text")
+  text <- reticulate::import("piedomains.classify.text")
   directory <- withr::local_tempdir()
   path <- file.path(directory, "input.html")
   writeLines(enc2utf8(fixture$html), path, useBytes = TRUE)

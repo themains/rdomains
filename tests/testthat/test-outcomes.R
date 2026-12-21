@@ -69,7 +69,7 @@ test_that("fetch_report rejects something that is not a run", {
 })
 
 test_that("the versioned Python outcome contract has explicit policy exceptions", {
-  path <- system.file("contracts", "piedomains-0.15.0.json", package = "rdomains")
+  path <- system.file("contracts", "piedomains-0.18.1.json", package = "rdomains")
   contract <- jsonlite::fromJSON(path)
   shared <- setdiff(contract$python_codes, contract$unsupported_in_r)
   codes <- fetch_error_codes()

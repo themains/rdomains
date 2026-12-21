@@ -122,7 +122,9 @@ archive_fetch <- function(domain, timeout = 45, max_bytes = 10 * 1024^2,
           "archive_unavailable"
         }, resp_status(resp)))
       }
-      body <- resp_body_string(resp)
+      body <- decode_html(
+        httr2::resp_body_raw(resp), httr2::resp_header(resp, "content-type") %||% NA_character_
+      )
       if (!nzchar(body)) {
         return(archive_failure("archive_invalid_response", 200L))
       }

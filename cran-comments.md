@@ -4,7 +4,7 @@
   with `R_DEFAULT_INTERNET_TIMEOUT=600`
 * win-builder (R-devel)
 * GitHub Actions: Ubuntu release/devel/oldrel-1, macOS release, Windows release,
-  plus R 4.5 + Python 3.12 integration and cached offline model inference
+  plus R 4.5 + Python 3.13 integration and cached offline model inference
 
 ## R CMD check results
 
@@ -16,13 +16,11 @@ live API calls require `RDOMAINS_LIVE_API_TESTS=true`.
 
 ## Changes
 
-This release moves LLM domain classification (`openai_cat()`, `claude_cat()`, and new
-`llm_cat()`) onto `ellmer (>= 0.5.0)` with structured outputs and provider batch mode
-as the default, removes the uncalibrated 2017 `adult_name_probability()` keyword model
-and bundled `glm_shalla` data, adds registrable-domain fallback for list lookups, skips
-UT1 archive symlink aliases in `get_ut1_data()`, hardens HTML byte parsing, multi-answer
-DNS private-address checks, page caching, and boundary input validation. See `NEWS.md`
-for full details.
+0.7.0 was published on 2026-12-06. This update follows soon after because `pie_cat()`
+in 0.7.0 fails with every current release of the Python package it calls, and because
+one page in an undeclared non-UTF-8 charset stopped a whole `collect_content()` batch.
+It also corrects how robots.txt is read, so that pages it forbids are not fetched and
+pages it allows are not refused. See `NEWS.md` for full details.
 
 ## Reverse dependencies
 
