@@ -5,7 +5,7 @@
 #' archive.org capture when the live page is blocked or unusable, and classifies the
 #' page's title, description and text. Given `pages` from [collect_content()], it
 #' classifies their saved HTML instead, so no browser is needed. The Python package must
-#' be version 0.18.0 or newer. This uses its text classifier, not its image or fusion models.
+#' be version 0.18.1 or newer. This uses its text classifier, not its image or fusion models.
 #'
 #' The two routes fetch differently. piedomains renders JavaScript and falls back to the
 #' archive by default (captures up to `archive_max_age_days` old, 365 by default), so
@@ -28,7 +28,7 @@
 #'
 #' @section Setup:
 #' Install `reticulate` and declare Python requirements before initializing Python:
-#' `reticulate::py_require("piedomains==0.18.0", python_version = ">=3.13")`.
+#' `reticulate::py_require("piedomains==0.18.1", python_version = ">=3.13")`.
 #' Set `RETICULATE_PYTHON` to select an existing Python environment. The `domains` route
 #' also needs piedomains' browser, installed once per Playwright version with
 #' `python -m playwright install chromium` in that environment; without it rows fail with
@@ -54,7 +54,8 @@
 #'   directory under [tempdir()].
 #' @param ... With `domains`, piedomains settings for this call only, by name, for
 #'   example an archive fallback switched off or a two-second crawl delay; see piedomains'
-#'   `config.py` for all of them. Each is restored afterwards. Not allowed with `pages`.
+#'   `config.py` for all of them. Pages that robots.txt forbids are not read unless
+#'   `obey_robots = FALSE`. Each is restored afterwards. Not allowed with `pages`.
 #' @return A tibble following [classification_results]. Source-specific data are
 #'   retained in `details`; all source labels are retained in `labels`.
 #'
@@ -325,11 +326,11 @@ pie_tidy <- function(out, threshold, metadata) {
 pie_python <- function() {
   if (!requireNamespace("reticulate", quietly = TRUE) ||
         !reticulate::py_module_available("piedomains")) {
-    cli_abort("Install {.pkg reticulate} and Python {.pkg piedomains} >= 0.18.0.")
+    cli_abort("Install {.pkg reticulate} and Python {.pkg piedomains} >= 0.18.1.")
   }
   version <- reticulate::import("importlib.metadata")$version("piedomains")
-  if (utils::compareVersion(version, "0.18.0") < 0) {
-    cli_abort("piedomains >= 0.18.0 is required; the selected environment has {version}.")
+  if (utils::compareVersion(version, "0.18.1") < 0) {
+    cli_abort("piedomains >= 0.18.1 is required; the selected environment has {version}.")
   }
   list(
     version = version,

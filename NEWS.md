@@ -1,8 +1,10 @@
-# rdomains (development version)
+# rdomains 0.8.0
 
-- `pie_cat()` requires Python piedomains 0.18.0 or newer. 0.17.0 moved the text model
+## `pie_cat()`
+
+- `pie_cat()` requires Python piedomains 0.18.1 or newer. 0.17.0 moved the text model
   to `piedomains.classify.text` and made settings attributes, so rdomains 0.7.0 failed
-  on any current install. With 0.18.0 the model reads the page's title and meta
+  on any current install. Since 0.18.0 the model reads the page's title and meta
   description ahead of its body text, which on piedomains' UT1 evaluation raised
   correct labels from 878 to 942 of 1,558; labels from `pie_cat()` change accordingly.
 - A `model` choice now reaches piedomains through its `configure()` and is undone
@@ -16,8 +18,11 @@
   setting is an error. Results from this route carry no HTML, so they cannot be passed
   back as `pages`. `pie_cat(pages = collect_content(...))` keeps the browser-free
   route, and is the safer one for untrusted lists, since it checks every redirect.
+- A page that robots.txt forbids is not read, on either route, including when the page
+  or its robots.txt redirects; the row says `robots_blocked`. To change that for one
+  call, use `pie_cat(domains, obey_robots = FALSE)`.
 - Every piedomains outcome code is an rdomains code; the contract is
-  `inst/contracts/piedomains-0.18.0.json`.
+  `inst/contracts/piedomains-0.18.1.json`.
 
 ## `collect_content()`
 

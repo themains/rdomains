@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "piedomains_version": "0.18.0",
+  "piedomains_version": "0.18.1",
   "upstream_commit": "73fe2e5df218d068d87c1938c57a4a7e3bc04bd3",
   "python_codes": [
     "invalid_domain",

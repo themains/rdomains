@@ -37,7 +37,8 @@ directory under \code{\link[=tempdir]{tempdir()}}.}
 
 \item{...}{With \code{domains}, piedomains settings for this call only, by name, for
 example an archive fallback switched off or a two-second crawl delay; see piedomains'
-\code{config.py} for all of them. Each is restored afterwards. Not allowed with \code{pages}.}
+\code{config.py} for all of them. Pages that robots.txt forbids are not read unless
+\code{obey_robots = FALSE}. Each is restored afterwards. Not allowed with \code{pages}.}
 }
 \value{
 A tibble following \link{classification_results}. Source-specific data are
@@ -49,7 +50,7 @@ Chromium, answers cookie and consent pop-ups, obeys robots.txt, falls back to an
 archive.org capture when the live page is blocked or unusable, and classifies the
 page's title, description and text. Given \code{pages} from \code{\link[=collect_content]{collect_content()}}, it
 classifies their saved HTML instead, so no browser is needed. The Python package must
-be version 0.18.0 or newer. This uses its text classifier, not its image or fusion models.
+be version 0.18.1 or newer. This uses its text classifier, not its image or fusion models.
 }
 \details{
 The two routes fetch differently. piedomains renders JavaScript and falls back to the
@@ -76,7 +77,7 @@ the terminal classification \code{status}, \code{stage}, \code{error_code} and \
 \section{Setup}{
 
 Install \code{reticulate} and declare Python requirements before initializing Python:
-\code{reticulate::py_require("piedomains==0.18.0", python_version = ">=3.13")}.
+\code{reticulate::py_require("piedomains==0.18.1", python_version = ">=3.13")}.
 Set \code{RETICULATE_PYTHON} to select an existing Python environment. The \code{domains} route
 also needs piedomains' browser, installed once per Playwright version with
 \verb{python -m playwright install chromium} in that environment; without it rows fail with

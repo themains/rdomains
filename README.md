@@ -42,12 +42,12 @@ install `reticulate` and declare the Python requirements before initializing Pyt
 
 ```r
 install.packages("reticulate")
-reticulate::py_require("piedomains==0.18.0", python_version = ">=3.13")
+reticulate::py_require("piedomains==0.18.1", python_version = ">=3.13")
 ```
 
 Reticulate can create the environment. To use an existing environment instead, set
 `RETICULATE_PYTHON` before loading Python; that environment must contain
-`piedomains>=0.18.0`. Model weights download from Hugging Face on first use. After
+`piedomains>=0.18.1`. Model weights download from Hugging Face on first use. After
 one successful model load, `HF_HUB_OFFLINE=1` permits inference from cached weights.
 Offline operation also requires saved HTML: collecting a live page needs a network.
 
@@ -71,7 +71,8 @@ system2(reticulate::py_exe(), c("-m", "playwright", "install", "chromium"))
 
 A row recovered from the archive has `evidence_type = "archived_content"` and the
 capture date in `source_last_published`. piedomains settings can be set for one call
-by name, for example `pie_cat(domains, archive_fallback = FALSE, crawl_delay = 2)`;
+by name, for example `pie_cat(domains, archive_fallback = FALSE, crawl_delay = 2)`.
+A page that robots.txt forbids is not read unless you pass `obey_robots = FALSE`.
 `archive_date = "20200101"` classifies each domain as captured on or before that day.
 
 ### Without a browser
