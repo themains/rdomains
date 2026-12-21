@@ -2,7 +2,7 @@
 
 * local macOS arm64, R 4.6.0: `devtools::check(cran = TRUE, remote = TRUE, manual = TRUE)`
   with `R_DEFAULT_INTERNET_TIMEOUT=600`
-* win-builder (R-devel)
+* win-builder (R-devel, 2026-12-18 r91115 ucrt): Status OK
 * GitHub Actions: Ubuntu release/devel/oldrel-1, macOS release, Windows release,
   plus R 4.5 + Python 3.13 integration and cached offline model inference
 
@@ -10,7 +10,7 @@
 
 0 errors | 0 warnings | 0 notes
 
-`urlchecker::url_check()` passed (18 URLs OK). `lintr::lint_package()` reported 0 lints.
+`urlchecker::url_check()` passed (19 URLs OK). `lintr::lint_package()` reported 0 lints.
 Paid-provider LLM tests use local webfakes mocks (skipped on CRAN) or ellmer mocks;
 live API calls require `RDOMAINS_LIVE_API_TESTS=true`.
 
