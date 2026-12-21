@@ -76,7 +76,13 @@ pie_cat <- function(domains = NULL, pages = NULL, threshold = 0.10, model = NULL
   }
   if (is.null(pages)) {
     validate_domains(domains)
-    if (!is.null(archive_date)) validate_archive_date(archive_date)
+    if (!is.null(archive_date)) {
+      validate_archive_date(archive_date)
+      today <- max(Sys.Date(), as.Date(Sys.time(), tz = "UTC"))
+      if (archive_date < "20000101" || archive_date > format(today, "%Y%m%d")) {
+        cli_abort("{.arg archive_date} must be between 20000101 and today.")
+      }
+    }
     if (!is.null(cache_dir)) {
       assert_character(cache_dir, len = 1, any.missing = FALSE, min.chars = 1)
     }
@@ -354,12 +360,13 @@ pie_configure <- function(config_mod, settings, model = NULL) {
   known <- names(reticulate::py_to_r(config_mod$Config$model_fields))
   unknown <- setdiff(names(settings), known)
   if (length(unknown)) cli_abort("Not a piedomains setting: {.val {unknown}}.")
+  if ("text_model" %in% names(settings)) cli_abort("Use {.arg model} to choose the text model.")
   selected <- model %||% Sys.getenv("PIEDOMAINS_TEXT_MODEL", unset = NA_character_)
   settings$text_model <- if (is.na(selected)) "" else selected
   config <- config_mod$get_config()
-  previous <- lapply(names(settings), function(name) {
-    reticulate::py_to_r(reticulate::py_get_attr(config, name))
-  })
+  # Kept as Python objects: through R, a one-element list comes back as a string, and
+  # configure() would then refuse to restore anything.
+  previous <- lapply(names(settings), function(name) reticulate::py_get_attr(config, name))
   names(previous) <- names(settings)
   do.call(config_mod$configure, settings)
   function() do.call(config_mod$configure, previous)
@@ -385,7 +392,7 @@ pie_run <- function(domains, threshold, model, as_of, cache_dir, settings) {
   cache_dir <- cache_dir %||% file.path(tempdir(), "rdomains-piedomains")
   out <- tryCatch(
     py$api$DomainClassifier(cache_dir = cache_dir)$classify_by_text(
-      as.list(domains), archive_date = as_of
+      as.list(unname(domains)), archive_date = as_of
     ),
     error = function(e) e
   )
@@ -411,7 +418,7 @@ pie_run <- function(domains, threshold, model, as_of, cache_dir, settings) {
   source <- field("source", NA_character_)
   snapshot <- field("snapshot_timestamp", NA_character_)
   rows <- tibble(
-    input_id = seq_len(n), input = domains, domain_name = clean_domains(domains),
+    input_id = seq_len(n), input = unname(domains), domain_name = clean_domains(domains),
     status = ifelse(is.na(scored$category), "failed", "ok"),
     stage = scored$stage, error_code = scored$error_code,
     retryable = !is.na(scored$error_code) & field("retryable", FALSE),

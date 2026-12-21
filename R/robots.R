@@ -162,7 +162,9 @@ robots_for_origin <- function(scheme_host, agent = "rdomains", timeout = 10,
     }
   )
 
-  result$ttl <- if (is.null(result$error_code)) ttl else min(ttl, 60)
+  # Only an answer is kept for the full time; a host that did not answer is asked again.
+  answered <- is.null(result$error_code) && !is.na(result$status)
+  result$ttl <- if (answered) ttl else min(ttl, 60)
   result$fetched_at <- Sys.time()
   .rdomains_env[[key]] <- result
   result

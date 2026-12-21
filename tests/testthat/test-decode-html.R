@@ -41,3 +41,13 @@ test_that("a page with an undeclared non-UTF-8 charset is collected, not fatal",
   expect_equal(row$status, "ok")
   expect_equal(row$title, title)
 })
+
+test_that("a charset inside an HTML comment is not a declaration", {
+  page <- "<!-- <meta charset=windows-1252> --><meta charset=utf-8><title>caf\u00e9</title>"
+  expect_match(decode_html(charToRaw(enc2utf8(page)), "text/html"), "caf\u00e9", fixed = TRUE)
+})
+
+test_that("a header may declare UTF-16", {
+  page <- iconv("<title>caf\u00e9</title>", "UTF-8", "UTF-16LE", toRaw = TRUE)[[1]]
+  expect_match(decode_html(page, "text/html; charset=utf-16le"), "caf\u00e9", fixed = TRUE)
+})

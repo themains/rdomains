@@ -15,7 +15,7 @@
   an archive.org capture. Archived rows say so in `evidence_type` and give the capture
   date in `source_last_published`. New arguments `archive_date` and `cache_dir`, and
   any piedomains setting by name for one call (`crawl_delay = 2`); a misspelled
-  setting is an error. Results from this route carry no HTML, so they cannot be passed
+  setting is an error, and the text model is chosen with `model`. Results from this route carry no HTML, so they cannot be passed
   back as `pages`. `pie_cat(pages = collect_content(...))` keeps the browser-free
   route, and is the safer one for untrusted lists, since it checks every redirect.
 - A page that robots.txt forbids is not read, on either route, including when the page

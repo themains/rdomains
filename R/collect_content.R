@@ -506,7 +506,7 @@ acquired_row <- function(domain, input, started, html, http_status, final_url,
     "http_unavailable"
   } else if (http_status < 200L || http_status >= 400L) {
     "http_error"
-  } else if (!nzchar(parsed$text)) {
+  } else if (!nzchar(parsed$text) && signals$thin) {
     "empty_text"
   } else if (signals$page_state == "thin") {
     "thin_content"

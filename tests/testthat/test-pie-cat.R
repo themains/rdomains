@@ -241,3 +241,45 @@ test_that("domains go through piedomains' own pipeline, with its outcomes and se
   expect_error(pie_cat("a.example", crawl_dely = 2), "Not a piedomains setting")
   expect_error(pie_cat(pages = out), "no saved HTML")
 })
+
+test_that("named domains, one-call settings and refused arguments reach Python intact", {
+  python <- Sys.getenv("RDOMAINS_TEST_PYTHON")
+  skip_if(!nzchar(python), "Set RDOMAINS_TEST_PYTHON to exercise installed piedomains")
+  skip_if_not_installed("reticulate")
+  reticulate::use_python(python, required = TRUE)
+  reticulate::py_run_string(paste(
+    "from piedomains.api import DomainClassifier",
+    "from piedomains.config import configure, get_config",
+    "_rd_real = DomainClassifier.classify_by_text",
+    "_rd_got = []",
+    "def _rd_raise(self, domains, archive_date=None, use_cache=True):",
+    "    _rd_got.append((list(domains), get_config().obey_robots))",
+    "    raise RuntimeError('stop here')",
+    "DomainClassifier.classify_by_text = _rd_raise",
+    "_rd_blocked = list(get_config().block_resources)",
+    "configure(block_resources=['font'])",
+    sep = "\n"
+  ))
+  withr::defer(reticulate::py_run_string(paste(
+    "DomainClassifier.classify_by_text = _rd_real",
+    "configure(block_resources=_rd_blocked)",
+    sep = "\n"
+  )))
+  # A one-element Python list must come back as a list, or nothing is restored and
+  # robots.txt stays switched off for later calls.
+  expect_warning(
+    out <- pie_cat(c(news = "a.example", tech = "b.example"),
+                   obey_robots = FALSE, block_resources = c("media", "font")),
+    "stop here"
+  )
+  expect_equal(out$input, c("a.example", "b.example"))
+  expect_equal(reticulate::py_eval("_rd_got[0][0]"), c("a.example", "b.example"))
+  expect_false(reticulate::py_eval("_rd_got[0][1]"))
+  expect_true(reticulate::py_eval("get_config().obey_robots"))
+  expect_true(reticulate::py_eval("get_config().block_resources == ['font']"))
+
+  expect_error(pie_cat("a.example", text_model = "some/model"), "Use .*model")
+  expect_error(pie_cat("a.example", archive_date = "19990101"), "20000101")
+  expect_error(pie_cat("a.example", archive_date = "29990101"), "today")
+  expect_equal(reticulate::py_eval("len(_rd_got)"), 1L)
+})

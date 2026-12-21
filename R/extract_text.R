@@ -141,17 +141,17 @@ decode_html <- function(raw, content_type = NA_character_) {
   # Matched byte-wise: until the charset is known the bytes are not valid UTF-8.
   first <- raw[seq_len(min(1024L, length(raw)))]
   head <- rawToChar(first[first != 0])
+  head <- gsub("(?s)<!--.*?-->", "", head, perl = TRUE, useBytes = TRUE)
   tag <- regexpr("(?i)<meta[^>]+charset[^>]*>", head, perl = TRUE, useBytes = TRUE)
   meta <- regmatches(head, tag)
-  declared <- c(
-    if (!is.na(content_type)) charset_in(content_type),
-    if (length(meta)) charset_in(meta)
-  )
+  in_meta <- if (length(meta)) charset_in(meta) else NA_character_
+  # A meta tag cannot declare UTF-16 for bytes it was read from.
+  if (in_meta %in% c("UTF-16", "UTF-16LE", "UTF-16BE")) in_meta <- "UTF-8"
+  declared <- c(if (!is.na(content_type)) charset_in(content_type), in_meta)
   declared <- declared[!is.na(declared)]
   # WHATWG treats these labels as windows-1252, which is what servers that send them
-  # actually serve; a meta tag cannot declare UTF-16 for bytes it was read from.
+  # actually serve.
   declared[declared %in% c("ISO-8859-1", "LATIN1", "US-ASCII", "ASCII")] <- "WINDOWS-1252"
-  declared[declared %in% c("UTF-16", "UTF-16LE", "UTF-16BE")] <- "UTF-8"
   convert <- function(from) {
     out <- tryCatch(iconv(list(raw), from, "UTF-8", sub = "\ufffd")[[1]], error = function(e) NA)
     if (is.na(out)) NA_character_ else out

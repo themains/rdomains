@@ -172,3 +172,15 @@ test_that("title and description words count toward the thin-page floor", {
   row <- acquired_row("x.example", "x.example", Sys.time(), short, 200L, "https://x.example/")
   expect_equal(row$error_code, "thin_content")
 })
+
+test_that("a page with an empty body passes the floor on its title and description", {
+  html <- paste0(
+    "<html><head><title>Harbor ferry</title><meta name='description' content='",
+    paste(sprintf("word%d", 1:30), collapse = " "), "'></head><body></body></html>"
+  )
+  row <- acquired_row("x.example", "x.example", Sys.time(), html, 200L, "https://x.example/")
+  expect_equal(row$status, "ok")
+  bare <- "<html><head><title>Harbor ferry</title></head><body></body></html>"
+  row <- acquired_row("x.example", "x.example", Sys.time(), bare, 200L, "https://x.example/")
+  expect_equal(row$error_code, "empty_text")
+})
