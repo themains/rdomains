@@ -23,14 +23,13 @@ Choose the source by the question you need answered:
 
 ## Install
 
-The current development version requires R 4.5 or newer. GitHub includes changes
-not yet available on CRAN; [NEWS](NEWS.md) lists the changes and migration notes.
+The GitHub version requires R 4.5 or newer. See the [release notes](https://github.com/themains/rdomains/releases) for changes since the CRAN version.
 
 ```r
 install.packages("rdomains")
 ```
 
-For the development version:
+For the GitHub version with automatic Python setup, run
 
 ```r
 install.packages("remotes")

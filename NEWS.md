@@ -1,4 +1,4 @@
-# rdomains (development version)
+# rdomains 0.8.1
 
 - The content classifier now declares its Python requirements on first use.
   List lookups and API adapters continue to work without Python.
