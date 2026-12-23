@@ -12,7 +12,7 @@
 #' @return Invisibly, the absolute path to the downloaded file.
 #' @export
 #'
-#' @references \url{https://web.archive.org/web/20210502020725/http://www.shallalist.de/}
+#' @references \url{https://github.com/themains/rdomains/tree/master/data-raw/shallalist}
 #'
 #' @examples \dontrun{
 #' get_shalla_data()

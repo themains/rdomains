@@ -335,7 +335,8 @@ pie_python <- function() {
   }
   # Other rdomains lookups should never provision the Python model stack.
   requirement <- "piedomains>=0.18.1"
-  if (!requirement %in% reticulate::py_require()$packages) {
+  packages <- reticulate::py_require()$packages
+  if (!any(grepl("^piedomains($|[^[:alnum:]_.-])", packages, ignore.case = TRUE))) {
     reticulate::py_require(requirement, python_version = ">=3.13")
   }
   if (!reticulate::py_module_available("piedomains")) {

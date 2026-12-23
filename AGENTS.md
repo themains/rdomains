@@ -92,7 +92,7 @@ The package is organized into several main functional areas:
 ### Domain Preprocessing
 All categorization functions follow a common pattern for cleaning domain inputs:
 1. Remove leading/trailing spaces
-2. Remove "http://" prefix
+2. Remove `http://` prefix
 3. Remove "www." prefix
 4. Extract domain from full URLs
 
