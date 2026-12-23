@@ -334,11 +334,12 @@ pie_python <- function() {
     cli_abort("Install {.pkg reticulate} to use the piedomains classifier.")
   }
   # Other rdomains lookups should never provision the Python model stack.
-  requirement <- "piedomains>=0.18.1"
   packages <- reticulate::py_require()$packages
-  if (!any(grepl("^piedomains($|[^[:alnum:]_.-])", packages, ignore.case = TRUE))) {
-    reticulate::py_require(requirement, python_version = ">=3.13")
-  }
+  pinned <- any(grepl("^piedomains($|[^[:alnum:]_.-])", packages, ignore.case = TRUE))
+  reticulate::py_require(
+    packages = if (pinned) NULL else "piedomains>=0.18.1",
+    python_version = ">=3.13"
+  )
   if (!reticulate::py_module_available("piedomains")) {
     cli_abort(c(
       "Python could not import {.pkg piedomains}.",

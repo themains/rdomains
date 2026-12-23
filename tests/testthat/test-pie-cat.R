@@ -296,3 +296,18 @@ test_that("an initialized Python session also receives the classifier requiremen
   pie_python()
   expect_identical(reticulate::py_require()$packages, requirements)
 })
+
+test_that("a piedomains pin still gets the Python version requirement", {
+  skip_if_not_installed("reticulate")
+  requested <- NULL
+  local_mocked_bindings(
+    py_require = function(packages, python_version) {
+      if (missing(packages)) return(list(packages = "piedomains==0.18.1"))
+      requested <<- list(packages, python_version)
+    },
+    py_module_available = function(...) FALSE,
+    .package = "reticulate"
+  )
+  expect_error(pie_python(), "could not import")
+  expect_identical(requested, list(NULL, ">=3.13"))
+})
