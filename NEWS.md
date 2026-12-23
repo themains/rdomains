@@ -1,5 +1,8 @@
 # rdomains (development version)
 
+- The content classifier now declares its Python requirements on first use.
+  List lookups and API adapters continue to work without Python.
+
 # rdomains 0.8.0
 
 ## `pie_cat()`

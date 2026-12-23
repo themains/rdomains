@@ -64,7 +64,6 @@ Python's own HTML extraction and its pinned model weights. Its documented
 quality limitations still apply.
 
 ```{r content, eval=FALSE}
-reticulate::py_require("piedomains==0.18.1", python_version = ">=3.13")
 pages <- collect_content("https://example.com/article")
 classified <- pie_cat(pages = pages)
 classified$details[[1]][c("fetched_at", "source", "snapshot_timestamp", "fetch_status")]

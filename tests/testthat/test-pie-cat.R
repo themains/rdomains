@@ -283,3 +283,16 @@ test_that("named domains, one-call settings and refused arguments reach Python i
   expect_error(pie_cat("a.example", archive_date = "29990101"), "today")
   expect_equal(reticulate::py_eval("len(_rd_got)"), 1L)
 })
+
+test_that("an initialized Python session also receives the classifier requirement", {
+  python <- Sys.getenv("RDOMAINS_TEST_PYTHON")
+  skip_if(!nzchar(python), "Set RDOMAINS_TEST_PYTHON to exercise installed piedomains")
+  skip_if_not_installed("reticulate")
+  reticulate::use_python(python, required = TRUE)
+  reticulate::py_config()
+  pie_python()
+  requirements <- reticulate::py_require()$packages
+  expect_true("piedomains>=0.18.1" %in% requirements)
+  pie_python()
+  expect_identical(reticulate::py_require()$packages, requirements)
+})

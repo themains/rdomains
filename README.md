@@ -38,18 +38,25 @@ remotes::install_github("themains/rdomains")
 ```
 
 List lookups and API adapters do not require Python. For content classification,
-install `reticulate` and declare the Python requirements before initializing Python:
+install `reticulate`.
 
 ```r
 install.packages("reticulate")
-reticulate::py_require("piedomains==0.18.1", python_version = ">=3.13")
 ```
 
-Reticulate can create the environment. To use an existing environment instead, set
+The first classifier call requests Python 3.13 or later and piedomains through
+reticulate. To use an existing environment, set
 `RETICULATE_PYTHON` before loading Python; that environment must contain
 `piedomains>=0.18.1`. Model weights download from Hugging Face on first use. After
 one successful model load, `HF_HUB_OFFLINE=1` permits inference from cached weights.
 Offline operation also requires saved HTML: collecting a live page needs a network.
+
+If reticulate selects an obsolete virtual environment, run this once in a
+fresh R session before using Python. It applies only to that session.
+
+```r
+Sys.setenv(RETICULATE_USE_MANAGED_VENV = "yes")
+```
 
 ## Classify current content
 

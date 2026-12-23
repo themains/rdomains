@@ -27,8 +27,8 @@
 #' the terminal classification `status`, `stage`, `error_code` and `retryable` columns.
 #'
 #' @section Setup:
-#' Install `reticulate` and declare Python requirements before initializing Python:
-#' `reticulate::py_require("piedomains==0.18.1", python_version = ">=3.13")`.
+#' Install `reticulate` to use the text model. The first call that needs Python
+#' requests Python 3.13 or later and `piedomains` 0.18.1 or later.
 #' Set `RETICULATE_PYTHON` to select an existing Python environment. The `domains` route
 #' also needs piedomains' browser, installed once per Playwright version with
 #' `python -m playwright install chromium` in that environment; without it rows fail with
@@ -330,9 +330,20 @@ pie_tidy <- function(out, threshold, metadata) {
 #' @keywords internal
 #' @noRd
 pie_python <- function() {
-  if (!requireNamespace("reticulate", quietly = TRUE) ||
-        !reticulate::py_module_available("piedomains")) {
-    cli_abort("Install {.pkg reticulate} and Python {.pkg piedomains} >= 0.18.1.")
+  if (!requireNamespace("reticulate", quietly = TRUE)) {
+    cli_abort("Install {.pkg reticulate} to use the piedomains classifier.")
+  }
+  # Other rdomains lookups should never provision the Python model stack.
+  requirement <- "piedomains>=0.18.1"
+  if (!requirement %in% reticulate::py_require()$packages) {
+    reticulate::py_require(requirement, python_version = ">=3.13")
+  }
+  if (!reticulate::py_module_available("piedomains")) {
+    cli_abort(c(
+      "Python could not import {.pkg piedomains}.",
+      "i" = "Install piedomains >= 0.18.1 in the selected environment or restart R
+             and let reticulate manage Python."
+    ))
   }
   version <- reticulate::import("importlib.metadata")$version("piedomains")
   if (utils::compareVersion(version, "0.18.1") < 0) {
