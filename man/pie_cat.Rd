@@ -56,7 +56,8 @@ be version 0.18.1 or newer. This uses its text classifier, not its image or fusi
 The two routes fetch differently. piedomains renders JavaScript and falls back to the
 archive by default (captures up to \code{archive_max_age_days} old, 365 by default), so
 it labels pages \code{\link[=collect_content]{collect_content()}} reports as blocked or thin; every archived row
-says so in \code{evidence_type} and \code{source_last_published}.
+has \code{evidence_type = "archived_content"} and the capture date in \code{source_last_published}.
+This includes Common Crawl captures returned by versions of piedomains that support them.
 }
 \section{Untrusted domain lists}{
 

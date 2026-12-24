@@ -75,8 +75,8 @@ page is blocked or unusable. Install the browser once in the Python environment:
 system2(reticulate::py_exe(), c("-m", "playwright", "install", "chromium"))
 ```
 
-A row recovered from the archive has `evidence_type = "archived_content"` and the
-capture date in `source_last_published`. piedomains settings can be set for one call
+Captures from archive.org or Common Crawl have `evidence_type = "archived_content"`
+and the capture date in `source_last_published`. piedomains settings can be set for one call
 by name, for example `pie_cat(domains, archive_fallback = FALSE, crawl_delay = 2)`.
 A page that robots.txt forbids is not read unless you pass `obey_robots = FALSE`.
 `archive_date = "20200101"` classifies each domain as captured on or before that day.

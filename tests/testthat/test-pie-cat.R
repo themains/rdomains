@@ -195,6 +195,32 @@ test_that("successive model choices reach Python and leave its settings as they 
                c("fixture/alpha", "fixture/beta", "r-original", "fixture/failure"))
 })
 
+test_that("pie_cat distinguishes Common Crawl captures from live pages", {
+  rows <- list(
+    c(pie_prediction(), list(source = "commoncrawl", snapshot_timestamp = "20241125014202",
+                             date_time_collected = "2025-01-02T07:23:55Z")),
+    c(pie_prediction(), list(source = "live"))
+  )
+  python <- list(
+    version = "0.18.1",
+    config = list(get_config = function() list(extractor = "text", text_cleaning = TRUE)),
+    text = list(resolve_text_model = function() list("fixture/model", NULL)),
+    api = list(DomainClassifier = function(...) {
+      list(classify_by_text = function(...) list(results = rows))
+    })
+  )
+  local_mocked_bindings(
+    pie_configure = function(...) function() NULL,
+    pie_python = function() python
+  )
+  out <- pie_cat(c("captured.example", "live.example"))
+  expect_identical(out$evidence_type, c("archived_content", "page_content"))
+  expect_identical(out$source_last_published, c("2024-11-25", NA_character_))
+  expect_identical(out$source_fetched_at[1], "2025-01-02T07:23:55Z")
+  expect_identical(out$confidence, c(0.6, 0.6))
+  expect_identical(out$labels[[1]], out$labels[[2]])
+})
+
 test_that("domains go through piedomains' own pipeline, with its outcomes and settings", {
   python <- Sys.getenv("RDOMAINS_TEST_PYTHON")
   skip_if(!nzchar(python), "Set RDOMAINS_TEST_PYTHON to exercise installed piedomains")

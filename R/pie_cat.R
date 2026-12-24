@@ -10,7 +10,8 @@
 #' The two routes fetch differently. piedomains renders JavaScript and falls back to the
 #' archive by default (captures up to `archive_max_age_days` old, 365 by default), so
 #' it labels pages [collect_content()] reports as blocked or thin; every archived row
-#' says so in `evidence_type` and `source_last_published`.
+#' has `evidence_type = "archived_content"` and the capture date in `source_last_published`.
+#' This includes Common Crawl captures returned by versions of piedomains that support them.
 #'
 #' @section Untrusted domain lists:
 #' piedomains refuses a domain that resolves to a private, loopback or link-local
@@ -118,7 +119,7 @@ pie_cat <- function(domains = NULL, pages = NULL, threshold = 0.10, model = NULL
     if (identical(rows$label_source[i], "heuristic")) {
       result <- set_result_labels(result, i, label_table(rows$pie_category[i]))
       result$evidence_type[i] <- "page_state"
-    } else if (identical(rows$source[i], "archive")) {
+    } else if (rows$source[i] %in% pie_archive_sources) {
       result$evidence_type[i] <- "archived_content"
     }
   }
@@ -385,6 +386,8 @@ pie_configure <- function(config_mod, settings, model = NULL) {
   function() do.call(config_mod$configure, previous)
 }
 
+pie_archive_sources <- c("archive", "commoncrawl")
+
 #' Fetch and classify domains with piedomains' own pipeline
 #' @keywords internal
 #' @noRd
@@ -438,7 +441,7 @@ pie_run <- function(domains, threshold, model, as_of, cache_dir, settings) {
     http_status = NA_integer_,
     source = source, snapshot_timestamp = snapshot,
     source_last_published = ifelse(
-      source %in% "archive", vapply(snapshot, archive_date, character(1)), NA_character_
+      source %in% pie_archive_sources, vapply(snapshot, archive_date, character(1)), NA_character_
     ),
     fetched_at = as.POSIXct(substr(collected, 1, 19), format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"),
     pie_category = scored$category, pie_confidence = scored$confidence,

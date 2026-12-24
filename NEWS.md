@@ -1,3 +1,9 @@
+# rdomains (development version)
+
+- In 0.8.0 and 0.8.1, `pie_cat()` labeled Common Crawl captures as live pages
+  and omitted their capture dates. It now reports `archived_content` and the
+  capture date in `source_last_published`. Classification scores are unchanged.
+
 # rdomains 0.8.1
 
 - The content classifier now declares its Python requirements on first use.
